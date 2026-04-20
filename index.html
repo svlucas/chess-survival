@@ -1,4 +1,20 @@
 <!DOCTYPE html>
+<!--
+    Chess Survival
+    Copyright (C) 2024  svlucas
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program. If not, see <https://www.gnu.org/licenses/>.
+-->
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
@@ -12,8 +28,8 @@
 <body>
 
 <script>
-const TILE_SIZE = 60; // Tamanho de cada quadrado do tabuleiro
-const BOARD_SIZE = 8;  // 8x8
+const TILE_SIZE = 60;
+const BOARD_SIZE = 8;
 
 const config = {
     type: Phaser.AUTO,
@@ -25,34 +41,37 @@ const config = {
 
 const game = new Phaser.Game(config);
 let queen;
-let queenPos = { x: 3, y: 7 }; // Posição inicial (coluna, linha)
+let queenPos = { x: 3, y: 7 };
+let enemies = [];
+let isGameOver = false;
 
-function preload() {
-    // Gerando um círculo branco simples para representar a Rainha (substituiremos por assets depois)
-    // Criamos um gráfico em tempo de execução para não precisar de arquivos externos agora
-}
+function preload() {}
 
 function create() {
     drawBoard(this);
+    queen = this.add.circle(getCoords(queenPos.x), getCoords(queenPos.y), 20, 0xffffff).setStrokeStyle(4, 0x000000).setDepth(2);
 
-    // Criando a Rainha (um círculo branco com um contorno)
-    queen = this.add.circle(getCoords(queenPos.x), getCoords(queenPos.y), 20, 0xffffff);
-    queen.setStrokeStyle(4, 0x000000);
-
-    // Listener de clique no tabuleiro
     this.input.on('pointerdown', (pointer) => {
+        if (isGameOver) return;
+
         const gridX = Math.floor(pointer.x / TILE_SIZE);
         const gridY = Math.floor(pointer.y / TILE_SIZE);
         
-        if (isValidQueenMove(queenPos.x, queenPos.y, gridX, gridY)) {
+        // Agora checamos: Regra da Rainha + Caminho Livre
+        if (isValidQueenMove(queenPos.x, queenPos.y, gridX, gridY) && 
+            isPathClear(queenPos.x, queenPos.y, gridX, gridY)) {
+            
+            checkPlayerCapture(gridX, gridY);
             moveQueen(gridX, gridY);
+            
+            moveEnemies(this);
+            spawnEnemy(this);
         }
     });
 }
 
 function update() {}
 
-// Desenha o tabuleiro 8x8
 function drawBoard(scene) {
     for (let y = 0; y < BOARD_SIZE; y++) {
         for (let x = 0; x < BOARD_SIZE; x++) {
@@ -62,21 +81,12 @@ function drawBoard(scene) {
     }
 }
 
-// Converte índice da grade (0-7) para pixels (centro do quadrado)
-function getCoords(val) {
-    return val * TILE_SIZE + TILE_SIZE / 2;
-}
+function getCoords(val) { return val * TILE_SIZE + TILE_SIZE / 2; }
 
-// Lógica de movimento da Rainha
 function isValidQueenMove(startX, startY, endX, endY) {
     const dx = Math.abs(endX - startX);
     const dy = Math.abs(endY - startY);
-
-    // Se clicou na mesma casa, ignora
-    if (dx === 0 && dy === 0) return false;
-
-    // Regra: Horizontal, Vertical ou Diagonal (onde dx == dy)
-    return (startX === endX || startY === endY || dx === dy);
+    return (dx !== 0 || dy !== 0) && (startX === endX || startY === endY || dx === dy);
 }
 
 function moveQueen(newX, newY) {
@@ -84,9 +94,115 @@ function moveQueen(newX, newY) {
     queenPos.y = newY;
     queen.x = getCoords(newX);
     queen.y = getCoords(newY);
-    console.log(`Rainha moveu para: ${newX}, ${newY}`);
-    
-    // Aqui no futuro chamaremos o turno dos inimigos
+}
+
+function checkPlayerCapture(x, y) {
+    enemies = enemies.filter(enemy => {
+        if (enemy.x === x && enemy.y === y) {
+            enemy.sprite.destroy();
+            return false;
+        }
+        return true;
+    });
+}
+
+function spawnEnemy(scene) {
+    const randomX = Phaser.Math.Between(0, BOARD_SIZE - 1);
+    if (randomX === queenPos.x && 0 === queenPos.y) return;
+    let enemySprite = scene.add.circle(getCoords(randomX), getCoords(0), 15, 0x000000).setStrokeStyle(2, 0xffffff);
+    enemies.push({ sprite: enemySprite, x: randomX, y: 0, type: 'pawn' });
+}
+
+function moveEnemies(scene) {
+    enemies.forEach(enemy => {
+        if (enemy.type === 'pawn') {
+            // Lógica de Peão (Mantida)
+            const dx = Math.abs(enemy.x - queenPos.x);
+            const dy = queenPos.y - enemy.y;
+
+            if (dy === 1 && dx === 1) {
+                enemy.x = queenPos.x;
+                enemy.y = queenPos.y;
+                updateSpritePos(enemy);
+                gameOver();
+            } else if (!(enemy.x === queenPos.x && enemy.y + 1 === queenPos.y)) {
+                enemy.y += 1;
+                updateSpritePos(enemy);
+            }
+
+            if (enemy.y >= BOARD_SIZE - 1 && !isGameOver) {
+                promoteToQueen(enemy);
+            }
+        } 
+        else if (enemy.type === 'queen') {
+            // Lógica de Rainha Real: Se houver linha de vista, ela captura
+            if (isValidQueenMove(enemy.x, enemy.y, queenPos.x, queenPos.y)) {
+                // Checa se não há outros inimigos bloqueando o caminho (opcional para dificultar)
+                // Para este protótipo, ela fará o ataque direto:
+                enemy.x = queenPos.x;
+                enemy.y = queenPos.y;
+                updateSpritePos(enemy);
+                gameOver();
+            } else {
+                // Se não pode capturar agora, ela se aproxima (aqui ela move 1 casa para se posicionar)
+                let moveX = 0;
+                let moveY = 0;
+                if (queenPos.x > enemy.x) moveX = 1;
+                else if (queenPos.x < enemy.x) moveX = -1;
+                if (queenPos.y > enemy.y) moveY = 1;
+                else if (queenPos.y < enemy.y) moveY = -1;
+
+                enemy.x += moveX;
+                enemy.y += moveY;
+                updateSpritePos(enemy);
+            }
+        }
+    });
+}
+
+function promoteToQueen(enemy) {
+    enemy.type = 'queen';
+    enemy.sprite.setFillStyle(0xff0000); // Fica vermelha
+    enemy.sprite.setRadius(20);
+    console.log("Inimigo promovido a Rainha!");
+}
+
+function updateSpritePos(enemy) {
+    enemy.sprite.x = getCoords(enemy.x);
+    enemy.sprite.y = getCoords(enemy.y);
+}
+
+// Verifica se o caminho entre (x1,y1) e (x2,y2) está livre de inimigos
+function isPathClear(x1, y1, x2, y2) {
+    let stepX = 0;
+    if (x2 > x1) stepX = 1;
+    else if (x2 < x1) stepX = -1;
+
+    let stepY = 0;
+    if (y2 > y1) stepY = 1;
+    else if (y2 < y1) stepY = -1;
+
+    let currX = x1 + stepX;
+    let currY = y1 + stepY;
+
+    // Percorre as casas intermediárias (antes de chegar no destino)
+    while (currX !== x2 || currY !== y2) {
+        // Se encontrar qualquer inimigo nesta casa intermediária, o caminho está bloqueado
+        const blockingEnemy = enemies.find(e => e.x === currX && e.y === currY);
+        if (blockingEnemy) return false;
+
+        currX += stepX;
+        currY += stepY;
+    }
+    return true;
+}
+
+function gameOver() {
+    isGameOver = true;
+    setTimeout(() => {
+        alert("A Rainha foi capturada! Fim de jogo.");
+        location.reload();
+    }, 100);
 }
 </script>
 
