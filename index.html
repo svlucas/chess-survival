@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Chess Survival - Rainha</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser-arcade-physics.min.js"></script>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #222; }
+        canvas { border: 4px solid #fff; }
+    </style>
+</head>
+<body>
+
+<script>
+const TILE_SIZE = 60; // Tamanho de cada quadrado do tabuleiro
+const BOARD_SIZE = 8;  // 8x8
+
+const config = {
+    type: Phaser.AUTO,
+    width: TILE_SIZE * BOARD_SIZE,
+    height: TILE_SIZE * BOARD_SIZE,
+    backgroundColor: '#444',
+    scene: { preload: preload, create: create, update: update }
+};
+
+const game = new Phaser.Game(config);
+let queen;
+let queenPos = { x: 3, y: 7 }; // Posição inicial (coluna, linha)
+
+function preload() {
+    // Gerando um círculo branco simples para representar a Rainha (substituiremos por assets depois)
+    // Criamos um gráfico em tempo de execução para não precisar de arquivos externos agora
+}
+
+function create() {
+    drawBoard(this);
+
+    // Criando a Rainha (um círculo branco com um contorno)
+    queen = this.add.circle(getCoords(queenPos.x), getCoords(queenPos.y), 20, 0xffffff);
+    queen.setStrokeStyle(4, 0x000000);
+
+    // Listener de clique no tabuleiro
+    this.input.on('pointerdown', (pointer) => {
+        const gridX = Math.floor(pointer.x / TILE_SIZE);
+        const gridY = Math.floor(pointer.y / TILE_SIZE);
+        
+        if (isValidQueenMove(queenPos.x, queenPos.y, gridX, gridY)) {
+            moveQueen(gridX, gridY);
+        }
+    });
+}
+
+function update() {}
+
+// Desenha o tabuleiro 8x8
+function drawBoard(scene) {
+    for (let y = 0; y < BOARD_SIZE; y++) {
+        for (let x = 0; x < BOARD_SIZE; x++) {
+            const color = (x + y) % 2 === 0 ? 0xeeeed2 : 0x769656;
+            scene.add.rectangle(x * TILE_SIZE + TILE_SIZE/2, y * TILE_SIZE + TILE_SIZE/2, TILE_SIZE, TILE_SIZE, color);
+        }
+    }
+}
+
+// Converte índice da grade (0-7) para pixels (centro do quadrado)
+function getCoords(val) {
+    return val * TILE_SIZE + TILE_SIZE / 2;
+}
+
+// Lógica de movimento da Rainha
+function isValidQueenMove(startX, startY, endX, endY) {
+    const dx = Math.abs(endX - startX);
+    const dy = Math.abs(endY - startY);
+
+    // Se clicou na mesma casa, ignora
+    if (dx === 0 && dy === 0) return false;
+
+    // Regra: Horizontal, Vertical ou Diagonal (onde dx == dy)
+    return (startX === endX || startY === endY || dx === dy);
+}
+
+function moveQueen(newX, newY) {
+    queenPos.x = newX;
+    queenPos.y = newY;
+    queen.x = getCoords(newX);
+    queen.y = getCoords(newY);
+    console.log(`Rainha moveu para: ${newX}, ${newY}`);
+    
+    // Aqui no futuro chamaremos o turno dos inimigos
+}
+</script>
+
+</body>
+</html>
