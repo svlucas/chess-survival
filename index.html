@@ -14,12 +14,13 @@
 <script>
 const TILE_SIZE = 60;
 const BOARD_SIZE = 8;
+const UI_HEIGHT = 60; 
 const PIXEL_SCALE = 4;
 
 const config = {
     type: Phaser.AUTO,
     width: TILE_SIZE * BOARD_SIZE,
-    height: TILE_SIZE * BOARD_SIZE,
+    height: (TILE_SIZE * BOARD_SIZE) + UI_HEIGHT,
     backgroundColor: '#222',
     pixelArt: true, 
     scene: { preload: preload, create: create, update: update }
@@ -27,56 +28,20 @@ const config = {
 
 const game = new Phaser.Game(config);
 let queen;
-let queenPos = { x: 3, y: 7 };
+let queenPos = { x: 0, y: 0 };
 let enemies = [];
 let isGameOver = false;
+let turnCount = 0;
+let waveLevel = 1;
+let waveText;
+let highScore = localStorage.getItem('chess_survival_highscore') || 0;
 
-// PALETA ATUALIZADA: 1=Preto (Jogador), 2=Branco (Inimigo), 3=Cinza, 4=Vermelho
 const PALETTE = ['#00000000', '#000000', '#ffffff', '#888888', '#ff4444'];
 
-// Rainha PRETA (Jogador)
-const spriteQueenBlack = [
-    [0,0,0,0,0,1,1,0,0,0,0,0],
-    [0,0,0,0,1,3,3,1,0,0,0,0],
-    [0,0,1,0,1,1,1,1,0,1,0,0],
-    [0,1,3,1,0,1,1,0,1,3,1,0],
-    [0,1,1,1,1,1,1,1,1,1,1,0],
-    [0,0,1,3,3,3,3,3,3,1,0,0],
-    [0,0,1,1,1,1,1,1,1,1,0,0],
-    [0,0,0,1,3,3,3,3,1,0,0,0],
-    [0,0,0,1,1,1,1,1,1,0,0,0],
-    [0,0,1,1,1,1,1,1,1,1,0,0],
-    [0,1,1,1,1,1,1,1,1,1,1,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0]
-];
-
-// Peão BRANCO (Inimigo)
-const spritePawnWhite = [
-    [0,0,0,2,2,0,0,0],
-    [0,0,2,3,3,2,0,0],
-    [0,0,2,2,2,2,0,0],
-    [0,0,0,2,2,0,0,0],
-    [0,0,2,2,2,2,0,0],
-    [0,2,2,3,3,2,2,0],
-    [0,2,2,2,2,2,2,0],
-    [0,0,0,0,0,0,0,0]
-];
-
-// Rainha BRANCA (Inimigo Promovido - com detalhe vermelho)
-const spriteQueenWhiteEnemy = [
-    [0,0,0,0,0,2,2,0,0,0,0,0],
-    [0,0,0,0,2,3,3,2,0,0,0,0],
-    [0,0,2,0,2,2,2,2,0,2,0,0],
-    [0,2,3,2,0,2,2,0,2,3,2,0],
-    [0,2,2,2,2,2,2,2,2,2,2,0],
-    [0,0,2,3,3,3,3,3,3,2,0,0],
-    [0,0,2,2,2,2,2,2,2,2,0,0],
-    [0,0,0,2,3,3,3,3,2,0,0,0],
-    [0,0,0,2,2,2,2,2,2,0,0,0],
-    [0,0,2,2,2,2,2,2,2,2,0,0],
-    [0,2,2,4,4,4,4,4,2,2,2,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0]
-];
+// Matrizes Pixel Art [Mantidas]
+const spriteQueenBlack = [[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,1,3,3,1,0,0,0,0],[0,0,1,0,1,1,1,1,0,1,0,0],[0,1,3,1,0,1,1,0,1,3,1,0],[0,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,3,3,3,3,3,3,1,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,3,3,3,3,1,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,0]];
+const spritePawnWhite = [[0,0,0,2,2,0,0,0],[0,0,2,3,3,2,0,0],[0,0,2,2,2,2,0,0],[0,0,0,2,2,0,0,0],[0,0,2,2,2,2,0,0],[0,2,2,3,3,2,2,0],[0,2,2,2,2,2,2,0],[0,0,0,0,0,0,0,0]];
+const spriteQueenWhiteEnemy = [[0,0,0,0,0,2,2,0,0,0,0,0],[0,0,0,0,2,3,3,2,0,0,0,0],[0,0,2,0,2,2,2,2,0,2,0,0],[0,2,3,2,0,2,2,0,2,3,2,0],[0,2,2,2,2,2,2,2,2,2,2,0],[0,0,2,3,3,3,3,3,3,2,0,0],[0,0,2,2,2,2,2,2,2,2,0,0],[0,0,0,2,3,3,3,3,2,0,0,0],[0,0,0,2,2,2,2,2,2,0,0,0],[0,0,2,2,2,2,2,2,2,2,0,0],[0,2,2,4,4,4,4,4,2,2,2,0],[0,0,0,0,0,0,0,0,0,0,0,0]];
 
 function preload() {
     generatePixelTexture(this, 'playerQueen', spriteQueenBlack, PIXEL_SCALE);
@@ -85,42 +50,63 @@ function preload() {
 }
 
 function create() {
-    drawBoard(this);
-    queen = this.add.sprite(getCoords(queenPos.x), getCoords(queenPos.y), 'playerQueen').setDepth(2);
+    queenPos.x = Phaser.Math.Between(0, BOARD_SIZE - 1);
+    queenPos.y = Phaser.Math.Between(BOARD_SIZE - 2, BOARD_SIZE - 1);
 
-    // Oponente começa: Faz o primeiro spawn antes da interação do jogador
+    drawBoard(this);
+    queen = this.add.sprite(getCoordsX(queenPos.x), getCoordsY(queenPos.y), 'playerQueen').setDepth(2);
+
+    waveText = this.add.text(TILE_SIZE * BOARD_SIZE / 2, UI_HEIGHT / 2, ``, { 
+        fontSize: '16px', fill: '#fff', fontStyle: 'bold', align: 'center', fontFamily: 'monospace'
+    }).setOrigin(0.5).setDepth(10);
+    
+    updateUI();
     spawnEnemy(this);
 
     this.input.on('pointerdown', (pointer) => {
         if (isGameOver) return;
         const gridX = Math.floor(pointer.x / TILE_SIZE);
-        const gridY = Math.floor(pointer.y / TILE_SIZE);
+        const gridY = Math.floor((pointer.y - UI_HEIGHT) / TILE_SIZE);
         
+        if (gridY < 0 || gridY >= BOARD_SIZE || gridX < 0 || gridX >= BOARD_SIZE) return;
+
         if (isValidQueenMove(queenPos.x, queenPos.y, gridX, gridY) && 
             isPathClear(queenPos.x, queenPos.y, gridX, gridY)) {
             
             checkPlayerCapture(gridX, gridY);
             moveQueen(gridX, gridY);
             
-            // Turno do oponente após o movimento do jogador
+            turnCount++;
             moveEnemies(this);
-            spawnEnemy(this);
+            
+            // Lógica Corrigida de Ondas:
+            // Sobe por turnos (a cada 10) OU por limpeza do tabuleiro
+            let nextWaveByTurn = Math.floor(turnCount / 10) + 1;
+            
+            if (enemies.length === 0 && !isGameOver) {
+                waveLevel++; // Força subida por limpeza
+            } else {
+                waveLevel = Math.max(waveLevel, nextWaveByTurn);
+            }
+
+            updateUI();
+            if (!isGameOver) processWaveSpawn(this);
         }
     });
 }
 
-function update() {}
+function updateUI() {
+    waveText.setText(`TURNO: ${turnCount} | ONDA: ${waveLevel}\nRECORDE: ${highScore}`);
+}
 
 function generatePixelTexture(scene, key, matrix, scale) {
-    const height = matrix.length;
-    const width = matrix[0].length;
+    const height = matrix.length; const width = matrix[0].length;
     const gr = scene.make.graphics({ x: 0, y: 0, add: false });
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
             const colorIndex = matrix[y][x];
             if (colorIndex !== 0) {
-                const colorNum = parseInt(PALETTE[colorIndex].replace('#', '0x'), 16);
-                gr.fillStyle(colorNum, 1);
+                gr.fillStyle(parseInt(PALETTE[colorIndex].replace('#', '0x'), 16), 1);
                 gr.fillRect(x * scale, y * scale, scale, scale);
             }
         }
@@ -133,24 +119,22 @@ function drawBoard(scene) {
     for (let y = 0; y < BOARD_SIZE; y++) {
         for (let x = 0; x < BOARD_SIZE; x++) {
             const color = (x + y) % 2 === 0 ? 0xd1d1d1 : 0x8b4513;
-            scene.add.rectangle(x * TILE_SIZE + TILE_SIZE/2, y * TILE_SIZE + TILE_SIZE/2, TILE_SIZE, TILE_SIZE, color);
+            scene.add.rectangle(x * TILE_SIZE + TILE_SIZE/2, y * TILE_SIZE + TILE_SIZE/2 + UI_HEIGHT, TILE_SIZE, TILE_SIZE, color);
         }
     }
 }
 
-function getCoords(val) { return val * TILE_SIZE + TILE_SIZE / 2; }
+function getCoordsX(val) { return val * TILE_SIZE + TILE_SIZE / 2; }
+function getCoordsY(val) { return val * TILE_SIZE + TILE_SIZE / 2 + UI_HEIGHT; }
 
 function isValidQueenMove(startX, startY, endX, endY) {
-    const dx = Math.abs(endX - startX);
-    const dy = Math.abs(endY - startY);
+    const dx = Math.abs(endX - startX); const dy = Math.abs(endY - startY);
     return (dx !== 0 || dy !== 0) && (startX === endX || startY === endY || dx === dy);
 }
 
 function isPathClear(x1, y1, x2, y2) {
-    let stepX = Math.sign(x2 - x1);
-    let stepY = Math.sign(y2 - y1);
-    let currX = x1 + stepX;
-    let currY = y1 + stepY;
+    let stepX = Math.sign(x2 - x1); let stepY = Math.sign(y2 - y1);
+    let currX = x1 + stepX; let currY = y1 + stepY;
     while (currX !== x2 || currY !== y2) {
         if (enemies.find(e => e.x === currX && e.y === currY)) return false;
         currX += stepX; currY += stepY;
@@ -160,71 +144,92 @@ function isPathClear(x1, y1, x2, y2) {
 
 function moveQueen(newX, newY) {
     queenPos.x = newX; queenPos.y = newY;
-    queen.x = getCoords(newX); queen.y = getCoords(newY);
+    queen.x = getCoordsX(newX); queen.y = getCoordsY(newY);
 }
 
 function checkPlayerCapture(x, y) {
     enemies = enemies.filter(enemy => {
         if (enemy.x === x && enemy.y === y) {
-            enemy.sprite.destroy();
-            return false;
+            enemy.sprite.destroy(); return false;
         }
         return true;
     });
 }
 
+function processWaveSpawn(scene) {
+    let spawnQty = (waveLevel >= 5) ? 2 : 1;
+    for(let i=0; i < spawnQty; i++) {
+        let chance = (waveLevel === 1) ? (turnCount % 2 === 0) : true;
+        if (chance) spawnEnemy(scene);
+    }
+}
+
 function spawnEnemy(scene) {
     const randomX = Phaser.Math.Between(0, BOARD_SIZE - 1);
-    if (randomX === queenPos.x && 0 === queenPos.y) return;
-    let enemySprite = scene.add.sprite(getCoords(randomX), getCoords(0), 'enemyPawn');
+    if (randomX === queenPos.x && queenPos.y === 0) return;
+    let enemySprite = scene.add.sprite(getCoordsX(randomX), getCoordsY(0), 'enemyPawn');
     enemies.push({ sprite: enemySprite, x: randomX, y: 0, type: 'pawn' });
 }
 
 function moveEnemies(scene) {
-    enemies.forEach(enemy => {
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        let enemy = enemies[i];
+        if (isGameOver) break;
+
         if (enemy.type === 'pawn') {
-            const dx = Math.abs(enemy.x - queenPos.x);
-            const dy = queenPos.y - enemy.y;
+            const dx = Math.abs(enemy.x - queenPos.x); const dy = queenPos.y - enemy.y;
             if (dy === 1 && dx === 1) {
-                enemy.x = queenPos.x; enemy.y = queenPos.y;
-                updateSpritePos(enemy); gameOver();
+                captureQueen(enemy);
             } else if (!(enemy.x === queenPos.x && enemy.y + 1 === queenPos.y)) {
-                enemy.y += 1;
-                updateSpritePos(enemy);
+                enemy.y += 1; updateSpritePos(enemy);
             }
             if (enemy.y >= BOARD_SIZE - 1 && !isGameOver) promoteToQueen(enemy);
         } 
         else if (enemy.type === 'queen') {
             if (isValidQueenMove(enemy.x, enemy.y, queenPos.x, queenPos.y)) {
-                enemy.x = queenPos.x; enemy.y = queenPos.y;
-                updateSpritePos(enemy); gameOver();
+                captureQueen(enemy);
             } else {
-                let moveX = Math.sign(queenPos.x - enemy.x);
-                let moveY = Math.sign(queenPos.y - enemy.y);
-                enemy.x += moveX; enemy.y += moveY;
+                enemy.x += Math.sign(queenPos.x - enemy.x);
+                enemy.y += Math.sign(queenPos.y - enemy.y);
                 updateSpritePos(enemy);
             }
         }
-    });
+    }
+}
+
+function captureQueen(enemy) {
+    isGameOver = true;
+    enemy.x = queenPos.x; enemy.y = queenPos.y;
+    updateSpritePos(enemy);
+    enemy.sprite.setDepth(5); 
+    queen.destroy(); 
+    
+    // Salvar High Score
+    if (turnCount > highScore) {
+        localStorage.setItem('chess_survival_highscore', turnCount);
+    }
+    gameOver();
 }
 
 function promoteToQueen(enemy) {
-    enemy.type = 'queen';
-    enemy.sprite.setTexture('enemyQueen');
+    enemy.type = 'queen'; enemy.sprite.setTexture('enemyQueen');
 }
 
 function updateSpritePos(enemy) {
-    enemy.sprite.x = getCoords(enemy.x);
-    enemy.sprite.y = getCoords(enemy.y);
+    enemy.sprite.x = getCoordsX(enemy.x);
+    enemy.sprite.y = getCoordsY(enemy.y);
 }
 
 function gameOver() {
-    isGameOver = true;
     setTimeout(() => {
-        alert("A Rainha foi capturada! Fim de jogo.");
+        let msg = `Sobreviveu ${turnCount} turnos, chegou na onda ${waveLevel}.`;
+        if (turnCount >= highScore && turnCount > 0) msg += `\nNOVO RECORDE!`;
+        alert(msg);
         location.reload();
-    }, 100);
+    }, 200);
 }
+
+function update() {}
 </script>
 
 </body>
