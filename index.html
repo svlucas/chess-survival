@@ -5,13 +5,14 @@
     <title>Chess Survival - svlucas</title>
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser-arcade-physics.min.js"></script>
     <style>
-        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #1a1a1a; }
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #1a1a1a; font-family: monospace; }
         canvas { border: 4px solid #555; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
     </style>
 </head>
 <body>
 
 <script>
+/** CONFIGURAÇÕES **/
 const TILE_SIZE = 60;
 const BOARD_SIZE = 8;
 const UI_HEIGHT = 60; 
@@ -23,22 +24,25 @@ const config = {
     height: (TILE_SIZE * BOARD_SIZE) + UI_HEIGHT,
     backgroundColor: '#222',
     pixelArt: true, 
-    scene: { preload: preload, create: create, update: update }
+    scene: { preload: preload, create: create }
 };
 
 const game = new Phaser.Game(config);
+
+/** ESTADO **/
 let queen;
 let queenPos = { x: 0, y: 0 };
 let enemies = [];
 let isGameOver = false;
 let turnCount = 0;
 let waveLevel = 1;
+let turnsInCurrentWave = 0; // Contador de turnos relativos à onda atual
 let waveText;
 let highScore = localStorage.getItem('chess_survival_highscore') || 0;
 
 const PALETTE = ['#00000000', '#000000', '#ffffff', '#888888', '#ff4444'];
 
-// Matrizes Pixel Art [Mantidas]
+/** ASSETS **/
 const spriteQueenBlack = [[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,1,3,3,1,0,0,0,0],[0,0,1,0,1,1,1,1,0,1,0,0],[0,1,3,1,0,1,1,0,1,3,1,0],[0,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,3,3,3,3,3,3,1,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,3,3,3,3,1,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,0]];
 const spritePawnWhite = [[0,0,0,2,2,0,0,0],[0,0,2,3,3,2,0,0],[0,0,2,2,2,2,0,0],[0,0,0,2,2,0,0,0],[0,0,2,2,2,2,0,0],[0,2,2,3,3,2,2,0],[0,2,2,2,2,2,2,0],[0,0,0,0,0,0,0,0]];
 const spriteQueenWhiteEnemy = [[0,0,0,0,0,2,2,0,0,0,0,0],[0,0,0,0,2,3,3,2,0,0,0,0],[0,0,2,0,2,2,2,2,0,2,0,0],[0,2,3,2,0,2,2,0,2,3,2,0],[0,2,2,2,2,2,2,2,2,2,2,0],[0,0,2,3,3,3,3,3,3,2,0,0],[0,0,2,2,2,2,2,2,2,2,0,0],[0,0,0,2,3,3,3,3,2,0,0,0],[0,0,0,2,2,2,2,2,2,0,0,0],[0,0,2,2,2,2,2,2,2,2,0,0],[0,2,2,4,4,4,4,4,2,2,2,0],[0,0,0,0,0,0,0,0,0,0,0,0]];
@@ -52,12 +56,11 @@ function preload() {
 function create() {
     queenPos.x = Phaser.Math.Between(0, BOARD_SIZE - 1);
     queenPos.y = Phaser.Math.Between(BOARD_SIZE - 2, BOARD_SIZE - 1);
-
     drawBoard(this);
     queen = this.add.sprite(getCoordsX(queenPos.x), getCoordsY(queenPos.y), 'playerQueen').setDepth(2);
-
-    waveText = this.add.text(TILE_SIZE * BOARD_SIZE / 2, UI_HEIGHT / 2, ``, { 
-        fontSize: '16px', fill: '#fff', fontStyle: 'bold', align: 'center', fontFamily: 'monospace'
+    
+    waveText = this.add.text(TILE_SIZE * BOARD_SIZE / 2, UI_HEIGHT / 2, '', { 
+        fontSize: '16px', fill: '#fff', fontStyle: 'bold', align: 'center' 
     }).setOrigin(0.5).setDepth(10);
     
     updateUI();
@@ -70,33 +73,103 @@ function create() {
         
         if (gridY < 0 || gridY >= BOARD_SIZE || gridX < 0 || gridX >= BOARD_SIZE) return;
 
-        if (isValidQueenMove(queenPos.x, queenPos.y, gridX, gridY) && 
-            isPathClear(queenPos.x, queenPos.y, gridX, gridY)) {
-            
+        if (isValidQueenMove(queenPos.x, queenPos.y, gridX, gridY) && isPathClear(queenPos.x, queenPos.y, gridX, gridY)) {
+            // 1. Ações do Jogador
             checkPlayerCapture(gridX, gridY);
             moveQueen(gridX, gridY);
             
             turnCount++;
+            turnsInCurrentWave++;
+
+            // 2. Movimento dos Inimigos
             moveEnemies(this);
-            
-            // Lógica Corrigida de Ondas:
-            // Sobe por turnos (a cada 10) OU por limpeza do tabuleiro
-            let nextWaveByTurn = Math.floor(turnCount / 10) + 1;
-            
-            if (enemies.length === 0 && !isGameOver) {
-                waveLevel++; // Força subida por limpeza
-            } else {
-                waveLevel = Math.max(waveLevel, nextWaveByTurn);
+
+            // 3. Verificação de Nova Onda (Refatorada)
+            const timeLimit = Math.max(3, 10 - waveLevel); // Garante mínimo de 3 turnos
+            const hasPossibleMoves = checkEnemyMoves();
+
+            if (!hasPossibleMoves || turnsInCurrentWave >= timeLimit) {
+                startNextWave(this);
             }
 
             updateUI();
-            if (!isGameOver) processWaveSpawn(this);
         }
     });
 }
 
+/** LÓGICA DE ONDA **/
+
+function startNextWave(scene) {
+    waveLevel++;
+    turnsInCurrentWave = 0;
+    
+    // Spawn de nova peça
+    let spawnQty = (waveLevel > 8) ? 2 : 1;
+    for(let i=0; i<spawnQty; i++) {
+        scene.time.delayedCall(i * 200, () => spawnEnemy(scene));
+    }
+}
+
+// Verifica se existe QUALQUER inimigo que possa se mover
+function checkEnemyMoves() {
+    if (enemies.length === 0) return false;
+
+    return enemies.some(enemy => {
+        if (enemy.type === 'pawn') {
+            // Peão move se: casa a frente está vazia E não é a rainha
+            const targetY = enemy.y + 1;
+            if (targetY >= BOARD_SIZE) return false; // Fim do tabuleiro
+            
+            // Verifica se tem alguém bloqueando
+            const blockedByPlayer = (enemy.x === queenPos.x && targetY === queenPos.y);
+            const blockedByEnemy = enemies.some(e => e !== enemy && e.x === enemy.x && e.y === targetY);
+            
+            // Nota: Peão pode capturar diagonal, então se houver captura disponível, ele tem movimento
+            const canCapture = (Math.abs(enemy.x - queenPos.x) === 1 && targetY === queenPos.y);
+
+            return (!blockedByPlayer && !blockedByEnemy) || canCapture;
+        } else {
+            // Rainha inimiga sempre tem movimento a menos que esteja cercada (raro)
+            return true; 
+        }
+    });
+}
+
+/** AUXILIARES **/
+
 function updateUI() {
-    waveText.setText(`TURNO: ${turnCount} | ONDA: ${waveLevel}\nRECORDE: ${highScore}`);
+    const limit = Math.max(3, 10 - waveLevel);
+    waveText.setText(`TURNO: ${turnCount} | ONDA: ${waveLevel}\nRECORDE: ${highScore} | PRÓXIMA: ${turnsInCurrentWave}/${limit}`);
+}
+
+function moveEnemies(scene) {
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        let enemy = enemies[i];
+        if (isGameOver) break;
+
+        if (enemy.type === 'pawn') {
+            const dx = Math.abs(enemy.x - queenPos.x); 
+            const dy = queenPos.y - enemy.y;
+            
+            if (dy === 1 && dx === 1) {
+                captureQueen(enemy);
+            } else if (!(enemy.x === queenPos.x && enemy.y + 1 === queenPos.y) && 
+                       !enemies.some(e => e !== enemy && e.x === enemy.x && e.y === enemy.y + 1)) {
+                enemy.y += 1; 
+                updateSpritePos(enemy);
+            }
+            if (enemy.y >= BOARD_SIZE - 1 && !isGameOver) promoteToQueen(enemy);
+        } else {
+            // Rainha Inimiga
+            if (isValidQueenMove(enemy.x, enemy.y, queenPos.x, queenPos.y)) {
+                captureQueen(enemy);
+            } else {
+                enemy.x += Math.sign(queenPos.x - enemy.x);
+                enemy.y += Math.sign(queenPos.y - enemy.y);
+                updateSpritePos(enemy);
+            }
+        }
+    }
 }
 
 function generatePixelTexture(scene, key, matrix, scale) {
@@ -156,45 +229,14 @@ function checkPlayerCapture(x, y) {
     });
 }
 
-function processWaveSpawn(scene) {
-    let spawnQty = (waveLevel >= 5) ? 2 : 1;
-    for(let i=0; i < spawnQty; i++) {
-        let chance = (waveLevel === 1) ? (turnCount % 2 === 0) : true;
-        if (chance) spawnEnemy(scene);
-    }
-}
-
 function spawnEnemy(scene) {
     const randomX = Phaser.Math.Between(0, BOARD_SIZE - 1);
+    if (enemies.some(e => e.x === randomX && e.y === 0)) return;
     if (randomX === queenPos.x && queenPos.y === 0) return;
     let enemySprite = scene.add.sprite(getCoordsX(randomX), getCoordsY(0), 'enemyPawn');
+    enemySprite.setAlpha(0);
+    scene.tweens.add({ targets: enemySprite, alpha: 1, duration: 400 });
     enemies.push({ sprite: enemySprite, x: randomX, y: 0, type: 'pawn' });
-}
-
-function moveEnemies(scene) {
-    for (let i = enemies.length - 1; i >= 0; i--) {
-        let enemy = enemies[i];
-        if (isGameOver) break;
-
-        if (enemy.type === 'pawn') {
-            const dx = Math.abs(enemy.x - queenPos.x); const dy = queenPos.y - enemy.y;
-            if (dy === 1 && dx === 1) {
-                captureQueen(enemy);
-            } else if (!(enemy.x === queenPos.x && enemy.y + 1 === queenPos.y)) {
-                enemy.y += 1; updateSpritePos(enemy);
-            }
-            if (enemy.y >= BOARD_SIZE - 1 && !isGameOver) promoteToQueen(enemy);
-        } 
-        else if (enemy.type === 'queen') {
-            if (isValidQueenMove(enemy.x, enemy.y, queenPos.x, queenPos.y)) {
-                captureQueen(enemy);
-            } else {
-                enemy.x += Math.sign(queenPos.x - enemy.x);
-                enemy.y += Math.sign(queenPos.y - enemy.y);
-                updateSpritePos(enemy);
-            }
-        }
-    }
 }
 
 function captureQueen(enemy) {
@@ -203,11 +245,7 @@ function captureQueen(enemy) {
     updateSpritePos(enemy);
     enemy.sprite.setDepth(5); 
     queen.destroy(); 
-    
-    // Salvar High Score
-    if (turnCount > highScore) {
-        localStorage.setItem('chess_survival_highscore', turnCount);
-    }
+    if (turnCount > highScore) localStorage.setItem('chess_survival_highscore', turnCount);
     gameOver();
 }
 
@@ -222,15 +260,10 @@ function updateSpritePos(enemy) {
 
 function gameOver() {
     setTimeout(() => {
-        let msg = `Sobreviveu ${turnCount} turnos, chegou na onda ${waveLevel}.`;
-        if (turnCount >= highScore && turnCount > 0) msg += `\nNOVO RECORDE!`;
-        alert(msg);
+        alert(`Sobreviveu ${turnCount} turnos, chegou na onda ${waveLevel}`);
         location.reload();
-    }, 200);
+    }, 250);
 }
-
-function update() {}
 </script>
-
 </body>
 </html>
