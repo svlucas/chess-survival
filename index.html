@@ -31,9 +31,11 @@ let queenPos = { x: 3, y: 7 };
 let enemies = [];
 let isGameOver = false;
 
-const PALETTE = ['#00000000', '#ffffff', '#000000', '#888888', '#ff4444'];
+// PALETA ATUALIZADA: 1=Preto (Jogador), 2=Branco (Inimigo), 3=Cinza, 4=Vermelho
+const PALETTE = ['#00000000', '#000000', '#ffffff', '#888888', '#ff4444'];
 
-const spriteQueenWhite = [
+// Rainha PRETA (Jogador)
+const spriteQueenBlack = [
     [0,0,0,0,0,1,1,0,0,0,0,0],
     [0,0,0,0,1,3,3,1,0,0,0,0],
     [0,0,1,0,1,1,1,1,0,1,0,0],
@@ -48,7 +50,8 @@ const spriteQueenWhite = [
     [0,0,0,0,0,0,0,0,0,0,0,0]
 ];
 
-const spritePawnBlack = [
+// Peão BRANCO (Inimigo)
+const spritePawnWhite = [
     [0,0,0,2,2,0,0,0],
     [0,0,2,3,3,2,0,0],
     [0,0,2,2,2,2,0,0],
@@ -59,7 +62,8 @@ const spritePawnBlack = [
     [0,0,0,0,0,0,0,0]
 ];
 
-const spriteQueenBlack = [
+// Rainha BRANCA (Inimigo Promovido - com detalhe vermelho)
+const spriteQueenWhiteEnemy = [
     [0,0,0,0,0,2,2,0,0,0,0,0],
     [0,0,0,0,2,3,3,2,0,0,0,0],
     [0,0,2,0,2,2,2,2,0,2,0,0],
@@ -75,14 +79,17 @@ const spriteQueenBlack = [
 ];
 
 function preload() {
-    generatePixelTexture(this, 'playerQueen', spriteQueenWhite, PIXEL_SCALE);
-    generatePixelTexture(this, 'enemyPawn', spritePawnBlack, PIXEL_SCALE);
-    generatePixelTexture(this, 'enemyQueen', spriteQueenBlack, PIXEL_SCALE);
+    generatePixelTexture(this, 'playerQueen', spriteQueenBlack, PIXEL_SCALE);
+    generatePixelTexture(this, 'enemyPawn', spritePawnWhite, PIXEL_SCALE);
+    generatePixelTexture(this, 'enemyQueen', spriteQueenWhiteEnemy, PIXEL_SCALE);
 }
 
 function create() {
     drawBoard(this);
     queen = this.add.sprite(getCoords(queenPos.x), getCoords(queenPos.y), 'playerQueen').setDepth(2);
+
+    // Oponente começa: Faz o primeiro spawn antes da interação do jogador
+    spawnEnemy(this);
 
     this.input.on('pointerdown', (pointer) => {
         if (isGameOver) return;
@@ -94,6 +101,8 @@ function create() {
             
             checkPlayerCapture(gridX, gridY);
             moveQueen(gridX, gridY);
+            
+            // Turno do oponente após o movimento do jogador
             moveEnemies(this);
             spawnEnemy(this);
         }
@@ -123,7 +132,6 @@ function generatePixelTexture(scene, key, matrix, scale) {
 function drawBoard(scene) {
     for (let y = 0; y < BOARD_SIZE; y++) {
         for (let x = 0; x < BOARD_SIZE; x++) {
-            // AJUSTE DE CORES: Cinza e Marrom
             const color = (x + y) % 2 === 0 ? 0xd1d1d1 : 0x8b4513;
             scene.add.rectangle(x * TILE_SIZE + TILE_SIZE/2, y * TILE_SIZE + TILE_SIZE/2, TILE_SIZE, TILE_SIZE, color);
         }
