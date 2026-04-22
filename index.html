@@ -73,20 +73,35 @@ function create() {
         
         if (gy >= 0 && gy < BOARD && gx >= 0 && gx < BOARD) {
             if (validMove(queenPos.x, queenPos.y, gx, gy) && pathClear(queenPos.x, queenPos.y, gx, gy)) {
+                // Captura de peça pelo jogador
                 enemies = enemies.filter(e => {
                     if (e.x === gx && e.y === gy) { e.sprite.destroy(); return false; }
                     return true;
                 });
+
                 queenPos.x = gx; queenPos.y = gy;
                 queen.x = getX(gx); queen.y = getY(gy);
                 
                 turnCount++; 
                 turnsInWave++;
                 
+                // Move inimigos e verifica se algum conseguiu se mover
+                let someoneMoved = false;
+                const oldPositions = enemies.map(e => ({x: e.x, y: e.y}));
+                
                 moveEnemies();
                 
+                // Checa se as posições mudaram
+                enemies.forEach((e, idx) => {
+                    if (e.x !== oldPositions[idx].x || e.y !== oldPositions[idx].y) someoneMoved = true;
+                });
+
                 let limit = getTurnLimit();
-                if (enemies.length === 0 || turnsInWave >= limit) {
+                // CONDIÇÃO DE NOVA ONDA: 
+                // 1. Sem inimigos OU 
+                // 2. Limite de turnos atingido OU 
+                // 3. Ninguém conseguiu se mover (peças bloqueadas)
+                if (enemies.length === 0 || turnsInWave >= limit || (!someoneMoved && enemies.length > 0)) {
                     nextWave(this);
                 }
                 updateUI();
@@ -115,21 +130,39 @@ function moveEnemies() {
             if (ny >= BOARD - 1) { e.type = 'queen'; e.sprite.setTexture('eQ'); }
         } 
         else if (e.type === 'tower') {
-            // Move múltiplas casas em direção à Rainha
-            if (e.x !== queenPos.x) {
-                let step = Math.sign(queenPos.x - e.x);
-                let tx = e.x + step;
-                while (tx >= 0 && tx < 8 && !occ(tx, e.y, e) && tx !== queenPos.x) {
-                    nx = tx; tx += step;
-                }
-            } else if (e.y !== queenPos.y) {
-                let step = Math.sign(queenPos.y - e.y);
-                let ty = e.y + step;
-                while (ty >= 0 && ty < 8 && !occ(e.x, ty, e) && ty !== queenPos.y) {
-                    ny = ty; ty += step;
+            // 1. Tentar alinhamento ou captura direta
+            let moved = false;
+            if (e.x !== queenPos.x || e.y !== queenPos.y) {
+                // Se não está alinhada, decide qual eixo aproximar primeiro
+                let dx = Math.abs(queenPos.x - e.x);
+                let dy = Math.abs(queenPos.y - e.y);
+                
+                // Prioriza o eixo onde a distância é maior para tentar alinhar
+                let directions = dx > dy ? 
+                    [{ax: 'x', sign: Math.sign(queenPos.x - e.x)}, {ax: 'y', sign: Math.sign(queenPos.y - e.y)}] :
+                    [{ax: 'y', sign: Math.sign(queenPos.y - e.y)}, {ax: 'x', sign: Math.sign(queenPos.x - e.x)}];
+
+                for (let dir of directions) {
+                    let tx = e.x, ty = e.y;
+                    let step = dir.sign;
+                    
+                    // Tenta andar o máximo possível naquele eixo
+                    let nextX = tx + (dir.ax === 'x' ? step : 0);
+                    let nextY = ty + (dir.ax === 'y' ? step : 0);
+
+                    // Só move se a primeira casa estiver livre
+                    if (nextX >= 0 && nextX < 8 && nextY >= 0 && nextY < 8 && !occ(nextX, nextY, e) && !(nextX === queenPos.x && nextY === queenPos.y)) {
+                        while (nextX >= 0 && nextX < 8 && nextY >= 0 && nextY < 8 && !occ(nextX, nextY, e) && !(nextX === queenPos.x && nextY === queenPos.y)) {
+                            nx = nextX; ny = nextY;
+                            nextX += (dir.ax === 'x' ? step : 0);
+                            nextY += (dir.ax === 'y' ? step : 0);
+                        }
+                        moved = true;
+                        break;
+                    }
                 }
             }
-        } 
+        }
         else if (e.type === 'knight') {
             let moves = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
             let bestDist = Infinity;
