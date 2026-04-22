@@ -132,27 +132,26 @@ function recordCapture(key, scene) {
 
 function drawSidebar(scene) {
     sidebarGroup.clear(true, true);
-    const startX = (TILE * BOARD) + 20;
+    const startX = (TILE * BOARD) + 15; // Ajuste fino da margem esquerda da coluna
     
-    // Título: ÚLTIMAS 5 (Deslocado mais para cima)
+    // ÚLTIMAS 5 - Bem no topo
     scene.add.text(startX, 70, 'ÚLTIMAS 5', { 
-        fontSize: '12px', 
+        fontSize: '11px', 
         fill: '#aaa', 
         fontStyle: 'bold',
         fontFamily: 'monospace'
     }).setGroup(sidebarGroup);
     
-    // Histórico com espaçamento reduzido (40px em vez de 45px)
     captureHistory.forEach((key, index) => {
-        let icon = scene.add.sprite(startX + 30, 105 + (index * 40), key)
-            .setScale(0.6)
+        let icon = scene.add.sprite(startX + 25, 105 + (index * 40), key)
+            .setScale(0.55) // Leve redução de escala para o novo espaço
             .setAlpha(1 - (index * 0.15));
         sidebarGroup.add(icon);
     });
 
-    // Título: TOTAL (Subido para diminuir o espaço vazio)
+    // TOTAL - Colado no histórico
     scene.add.text(startX, 320, 'TOTAL', { 
-        fontSize: '12px', 
+        fontSize: '11px', 
         fill: '#aaa', 
         fontStyle: 'bold',
         fontFamily: 'monospace'
@@ -160,10 +159,10 @@ function drawSidebar(scene) {
     
     const keys = ['eP', 'eT', 'eK', 'eB', 'eQ'];
     keys.forEach((key, index) => {
-        let yPos = 350 + (index * 35); // Espaçamento mais denso entre as linhas
-        let s = scene.add.sprite(startX + 15, yPos, key).setScale(0.4);
-        let t = scene.add.text(startX + 40, yPos - 8, `x ${captureStats[key]}`, { 
-            fontSize: '16px', 
+        let yPos = 350 + (index * 35);
+        let s = scene.add.sprite(startX + 10, yPos, key).setScale(0.35);
+        let t = scene.add.text(startX + 35, yPos - 8, `x ${captureStats[key]}`, { 
+            fontSize: '15px', 
             fill: '#fff',
             fontFamily: 'monospace'
         });
