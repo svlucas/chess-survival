@@ -49,37 +49,55 @@ const mBishop = [[0,0,0,0,0,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,0,0,0,0,0],[0,0,0,1,1,
 // ============================================================
 const lang = {
     pt: {
-        title: "CHESS SURVIVAL", start: "[ INICIAR JOGO ]", options: "[ OPÇÕES ]", stats: "[ ESTATÍSTICAS ]",
-        back: "[ VOLTAR ]", lang_label: "IDIOMA", diff_label: "DIFICULDADE", wave: "ONDA",
+        title: "CHESS SURVIVAL", start: "INICIAR JOGO", options: "OPÇÕES", stats: "ESTATÍSTICAS",
+        back: "VOLTAR", lang_label: "IDIOMA", diff_label: "DIFICULDADE", wave: "ONDA",
         total_turns: "TURNO TOTAL", next_wave: "PRÓXIMA ONDA EM", turns: "TURNOS",
         last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIM DE JOGO",
-        survived: "SOBREVIVEU ATÉ A ONDA", report: "RELATÓRIO DE ABATES:", retry: "[ RECOMBATER ]",
-        menu: "MENU PRINCIPAL", best: "MELHOR ONDA",
-        total_games: "PARTIDAS", total_waves: "ONDAS TOTAIS",
-        ach_queen: "Usurpador de Tronos", ach_tower: "Queda da Bastilha", ach_knight: "Cavalo de Troia",
-        total_captures: "CAPTURAS TOTAIS"
+        survived: "SOBREVIVEU ATÉ A ONDA", report: "RELATÓRIO DE ABATES:", retry: "RECOMBATER",
+        menu: "MENU PRINCIPAL", best: "MELHOR ONDA", total_games: "PARTIDAS", total_waves: "ONDAS TOTAIS",
+        // Conquistas
+        ach_title: "CONQUISTAS", locked: "BLOQUEADO",
+        ach_pawn_name: "Revolta Camponesa", ach_pawn_desc: "Capture 500 Peões",
+        ach_tower_name: "Queda da Bastilha", ach_tower_desc: "Capture 70 Torres",
+        ach_queen_name: "Usurpador de Tronos", ach_queen_desc: "Capture 50 Rainhas",
+        ach_bishop_name: "Inquisição Terminada", ach_bishop_desc: "Capture 60 Bispos",
+        ach_knight_name: "Domador de Feras", ach_knight_desc: "Capture 40 Cavalos",
+        ach_death_k_name: "Cavalo de Troia", ach_death_k_desc: "Seja capturado por um Cavalo",
+        ach_hard_name: "Veterano Hardcore", ach_hard_desc: "Onda 10 no Hardcore"
     },
     en: {
-        title: "CHESS SURVIVAL", start: "[ START GAME ]", options: "[ OPTIONS ]", stats: "[ STATISTICS ]",
-        back: "[ BACK ]", lang_label: "LANGUAGE", diff_label: "DIFFICULTY", wave: "WAVE",
+        title: "CHESS SURVIVAL", start: "START GAME", options: "OPTIONS", stats: "STATISTICS",
+        back: "BACK", lang_label: "LANGUAGE", diff_label: "DIFFICULTY", wave: "WAVE",
         total_turns: "TOTAL TURNS", next_wave: "NEXT WAVE IN", turns: "TURNS",
         last_captures: "LAST 5", total: "TOTAL", game_over: "GAME OVER",
-        survived: "SURVIVED UNTIL WAVE", report: "CAPTURE REPORT:", retry: "[ RETRY ]",
-        menu: "MAIN MENU", best: "BEST WAVE",
-        total_games: "GAMES", total_waves: "TOTAL WAVES",
-        ach_queen: "Usurper of Thrones", ach_tower: "Fall of the Bastille", ach_knight: "Trojan Horse",
-        total_captures: "TOTAL CAPTURES"
+        survived: "SURVIVED UNTIL WAVE", report: "CAPTURE REPORT:", retry: "RETRY",
+        menu: "MAIN MENU", best: "BEST WAVE", total_games: "GAMES", total_waves: "TOTAL WAVES",
+        // Achievements
+        ach_title: "ACHIEVEMENTS", locked: "LOCKED",
+        ach_pawn_name: "Peasant Revolt", ach_pawn_desc: "Capture 500 Pawns",
+        ach_tower_name: "Fall of the Bastille", ach_tower_desc: "Capture 70 Rooks",
+        ach_queen_name: "Usurper of Thrones", ach_queen_desc: "Capture 50 Queens",
+        ach_bishop_name: "Inquisition Over", ach_bishop_desc: "Capture 60 Bishops",
+        ach_knight_name: "Beast Tamer", ach_knight_desc: "Capture 40 Knights",
+        ach_death_k_name: "Trojan Horse", ach_death_k_desc: "Be captured by a Knight",
+        ach_hard_name: "Hardcore Veteran", ach_hard_desc: "Reach Wave 10 on Hardcore"
     },
     es: {
-        title: "CHESS SURVIVAL", start: "[ INICIAR JUEGO ]", options: "[ AJUSTES ]", stats: "[ ESTADÍSTICAS ]",
-        back: "[ VOLVER ]", lang_label: "IDIOMA", diff_label: "DIFICULTAD", wave: "OLEADA",
+        title: "CHESS SURVIVAL", start: "INICIAR JUEGO", options: "AJUSTES", stats: "ESTADÍSTICAS",
+        back: "VOLVER", lang_label: "IDIOMA", diff_label: "DIFICULTAD", wave: "OLEADA",
         total_turns: "TURNO TOTAL", next_wave: "PRÓXIMA OLEADA EN", turns: "TURNOS",
         last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIN DEL JUEGO",
-        survived: "SOBREVIVISTE HASTA LA OLEADA", report: "REPORTE DE CAPTURAS:", retry: "[ REINTENTAR ]",
-        menu: "MENÚ PRINCIPAL", best: "MEJOR OLEADA",
-        total_games: "PARTIDAS", total_waves: "OLEADAS TOTALES",
-        ach_queen: "Usurpador de Tronos", ach_tower: "Caída de la Bastilla", ach_knight: "Caballo de Troya",
-        total_captures: "CAPTURAS TOTALES"
+        survived: "SOBREVIVISTE HASTA LA OLEADA", report: "REPORTE DE CAPTURAS:", retry: "REINTENTAR",
+        menu: "MENÚ PRINCIPAL", best: "MEJOR OLEADA", total_games: "PARTIDAS", total_waves: "OLEADAS TOTALES",
+        // Logros
+        ach_title: "LOGROS", locked: "BLOQUEADO",
+        ach_pawn_name: "Revuelta Campesina", ach_pawn_desc: "Captura 500 Peones",
+        ach_tower_name: "Caída de la Bastilla", ach_tower_desc: "Captura 70 Torres",
+        ach_queen_name: "Usurpador de Tronos", ach_queen_desc: "Captura 50 Reinas",
+        ach_bishop_name: "Inquisición Terminada", ach_bishop_desc: "Captura 60 Alfiles",
+        ach_knight_name: "Domador de Bestias", ach_knight_desc: "Captura 40 Caballos",
+        ach_death_k_name: "Caballo de Troya", ach_death_k_desc: "Sé capturado por un Caballo",
+        ach_hard_name: "Veterano Hardcore", ach_hard_desc: "Oleada 10 en Hardcore"
     }
 };
 
@@ -104,10 +122,12 @@ class MenuScene extends Phaser.Scene {
         let btnPlay = this.add.text(cx, 300, t('start'), style).setOrigin(0.5).setInteractive({useHandCursor:true});
         let btnOpt = this.add.text(cx, 360, t('options'), style).setOrigin(0.5).setInteractive({useHandCursor:true});
         let btnStats = this.add.text(cx, 420, t('stats'), style).setOrigin(0.5).setInteractive({useHandCursor:true});
+        let btnAch = this.add.text(cx, 470, t('ach_title'), {fontSize: '20px', fill: '#fff', fontFamily: 'monospace' }).setOrigin(0.5).setInteractive({useHandCursor:true});
 
         btnPlay.on('pointerdown', () => this.scene.start('GameScene'));
         btnOpt.on('pointerdown', () => this.scene.start('OptionsScene'));
         btnStats.on('pointerdown', () => this.scene.start('StatsScene'));
+        btnAch.on('pointerdown', () => this.scene.start('AchievementsScene'));
     }
 }
 
@@ -209,6 +229,78 @@ class StatsScene extends Phaser.Scene {
         back.on('pointerdown', () => this.scene.start('MenuScene'));
         back.on('pointerover', () => back.setAlpha(0.7));
         back.on('pointerout', () => back.setAlpha(1));
+    }
+}
+
+// ============================================================
+// src/scenes/AchievementsScene.js
+// ============================================================
+class AchievementsScene extends Phaser.Scene {
+    constructor() { super('AchievementsScene'); }
+
+    create() {
+        const cx = this.cameras.main.width / 2;
+        const gs = globalState;
+
+        // Título
+        this.add.text(cx, 50, t('ach_title'), { 
+            fontSize: '30px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' 
+        }).setOrigin(0.5);
+
+        // Lista de Conquistas
+        const achievements = [
+            { id: 'pawn_500', name: t('ach_pawn_name'), desc: t('ach_pawn_desc'), icon: 'eP' },
+            { id: 'tower_70', name: t('ach_tower_name'), desc: t('ach_tower_desc'), icon: 'eT' },
+            { id: 'queen_50', name: t('ach_queen_name'), desc: t('ach_queen_desc'), icon: 'eQ' },
+            { id: 'bishop_60', name: t('ach_bishop_name'), desc: t('ach_bishop_desc'), icon: 'eB' },
+            { id: 'knight_40', name: t('ach_knight_name'), desc: t('ach_knight_desc'), icon: 'eK' },
+            { id: 'death_knight', name: t('ach_death_k_name'), desc: t('ach_death_k_desc'), icon: 'eK' },
+            { id: 'hard_10', name: t('ach_hard_name'), desc: t('ach_hard_desc'), icon: 'eQ' }
+        ];
+
+        achievements.forEach((ach, i) => {
+            const y = 130 + (i * 55);
+            const isUnlocked = gs.achievements.includes(ach.id);
+            
+            // Fundo da "Carta" de conquista
+            this.add.rectangle(cx, y, 450, 50, 0xffffff, isUnlocked ? 0.1 : 0.03).setOrigin(0.5);
+
+            // Ícone (Se bloqueado, fica escuro e menor)
+            const img = this.add.sprite(cx - 190, y, ach.icon)
+                .setScale(isUnlocked ? 0.5 : 0.4)
+                .setAlpha(isUnlocked ? 1 : 0.2);
+            
+            if (isUnlocked && ach.id === 'queen_50') img.setTint(0xffcc00); // Brilho especial
+
+            // Nome e Descrição
+            const titleText = isUnlocked ? ach.name : "???";
+            this.add.text(cx - 150, y - 10, titleText, {
+                fontSize: '16px', 
+                fill: isUnlocked ? '#fff' : '#666', 
+                fontStyle: 'bold',
+                fontFamily: 'monospace'
+            });
+
+            this.add.text(cx - 150, y + 8, ach.desc, {
+                fontSize: '11px', 
+                fill: isUnlocked ? '#aaa' : '#444',
+                fontFamily: 'monospace'
+            });
+
+            // Selo de "OK"
+            if (isUnlocked) {
+                this.add.text(cx + 180, y, "✔", { fill: '#00ff00', fontSize: '20px' }).setOrigin(0.5);
+            }
+        });
+
+        // Botão Voltar
+        let back = this.add.text(cx, 510, t('back'), { 
+            fontSize: '20px', fill: '#fff', fontFamily: 'monospace' 
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        
+        back.on('pointerdown', () => this.scene.start('MenuScene'));
+        back.on('pointerover', () => back.setStyle({ fill: '#ffcc00' }));
+        back.on('pointerout', () => back.setStyle({ fill: '#fff' }));
     }
 }
 
@@ -516,6 +608,9 @@ function gameOver(enemy, scene) {
     if (globalState.totalCaptures['eQ'] >= 50 && !globalState.achievements.includes('queen_50')) {
         globalState.achievements.push('queen_50');
     }
+    if (globalState.difficulty === 'hardcore' && scene.waveLevel >= 10 && !globalState.achievements.includes('hard_10')) {
+        globalState.achievements.push('hard_10');
+    }
 
     saveAll(); // Persiste no LocalStorage
 
@@ -566,7 +661,7 @@ const config = {
     height: (TILE * BOARD) + UI,
     backgroundColor: '#222',
     pixelArt: true,
-    scene: [MenuScene, GameScene, GameOverScene, OptionsScene, StatsScene]
+    scene: [MenuScene, GameScene, GameOverScene, OptionsScene, StatsScene, AchievementsScene]
 };
 const game = new Phaser.Game(config);
 </script>
