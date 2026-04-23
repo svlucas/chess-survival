@@ -66,6 +66,72 @@ class MenuScene extends Phaser.Scene {
 }
 
 // ============================================================
+// src/scenes/GameOverScene.js
+// ============================================================
+class GameOverScene extends Phaser.Scene {
+    constructor() { super('GameOverScene'); }
+
+    init(data) {
+        this.finalWave = data.wave || 0;
+        this.stats = data.stats || {};
+    }
+
+    create() {
+        const cx = this.cameras.main.width / 2;
+        const cy = this.cameras.main.height / 2;
+
+        // Overlay escuro semi-transparente (ajuste o 0.7 para mais ou menos transparência)
+        this.add.rectangle(0, 0, this.cameras.main.width, this.cameras.main.height, 0x000000, 0.7)
+                .setOrigin(0);
+
+        // Painel central (opcional, para destacar os textos)
+        this.add.rectangle(cx, cy, 320, 420, 0x222222, 0.9)
+                .setStrokeStyle(2, 0xff0000);
+
+        this.add.text(cx, cy - 160, 'FIM DE JOGO', { 
+            fontSize: '40px', fill: '#ff0000', fontStyle: 'bold', fontFamily: 'monospace' 
+        }).setOrigin(0.5);
+
+        this.add.text(cx, cy - 110, `ONDA ALCANÇADA: ${this.finalWave}`, { 
+            fontSize: '18px', fill: '#fff', fontFamily: 'monospace' 
+        }).setOrigin(0.5);
+
+        // Ícones de status
+        const keys = ['eP', 'eT', 'eK', 'eB', 'eQ'];
+        keys.forEach((key, i) => {
+            let y = cy - 40 + (i * 35);
+            this.add.sprite(cx - 40, y, key).setScale(0.4);
+            this.add.text(cx + 10, y - 8, `x ${this.stats[key]}`, { 
+                fontSize: '16px', fill: '#aaa', fontFamily: 'monospace' 
+            });
+        });
+
+        // Botão Reiniciar
+        const retryBtn = this.add.text(cx, cy + 150, '[ RECOMBATER ]', { 
+            fontSize: '22px', fill: '#00ff00', fontStyle: 'bold', fontFamily: 'monospace' 
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+        retryBtn.on('pointerdown', () => {
+            this.scene.stop('GameScene');     // Fecha o jogo pausado
+            this.scene.start('GameScene');    // Inicia um novo
+        });
+
+        // Botão Menu
+        const menuBtn = this.add.text(cx, cy + 190, 'MENU PRINCIPAL', { 
+            fontSize: '14px', fill: '#ffffff', fontFamily: 'monospace' 
+        }).setOrigin(0.5).setAlpha(0.6).setInteractive({ useHandCursor: true });
+
+        menuBtn.on('pointerdown', () => {
+            this.scene.stop('GameScene');
+            this.scene.start('MenuScene');
+        });
+        
+        // Efeitos de hover
+        retryBtn.on('pointerover', () => retryBtn.setScale(1.1));
+        retryBtn.on('pointerout', () => retryBtn.setScale(1));
+    }
+}
+// ============================================================
 // src/scenes/GameScene.js
 // ============================================================
 class GameScene extends Phaser.Scene {
@@ -293,14 +359,41 @@ function checkCapture(e, scene) {
     return false;
 }
 
-function gameOver(e, scene) {
+function gameOver(enemy, scene) {
     scene.isGameOver = true;
+
+    // 1. Destaque Visual da Peça Capturadora
+    // Mudamos a cor para um amarelo vibrante/dourado
+    enemy.sprite.setTint(0xffcc00);
+    enemy.sprite.setDepth(100); // Garante que fique acima de tudo
+
+    // 2. Efeito de Pulsação (Destaque)
+    scene.tweens.add({
+        targets: enemy.sprite,
+        scale: 1.2,           // Aumenta 20%
+        duration: 400,        // 0.4 segundos
+        yoyo: true,           // Vai e volta
+        repeat: -1,           // Repete para sempre enquanto a tela estiver aberta
+        ease: 'Sine.easeInOut'
+    });
+
+    // 3. Tremida de tela dramática
+    scene.cameras.main.shake(300, 0.01);
+
+    // 4. Atualiza recordes (Lógica que já tínhamos)
     if (scene.waveLevel > globalState.highScore) {
         globalState.highScore = scene.waveLevel;
         localStorage.setItem('cs_highScore', globalState.highScore);
     }
-    alert(`Fim de jogo! Onda: ${scene.waveLevel}`);
-    scene.scene.start('MenuScene');
+
+    // 5. Pausa e lança o overlay após um pequeno delay para o jogador ver o destaque
+    scene.time.delayedCall(500, () => {
+        scene.scene.pause();
+        scene.scene.launch('GameOverScene', { 
+            wave: scene.waveLevel, 
+            stats: scene.captureStats 
+        });
+    });
 }
 
 function nextWave(scene) { scene.waveLevel++; scene.turnsInWave = 0; spawnEnemy(scene); }
@@ -329,7 +422,7 @@ const config = {
     height: (TILE * BOARD) + UI,
     backgroundColor: '#222',
     pixelArt: true,
-    scene: [MenuScene, GameScene]
+    scene: [MenuScene, GameScene, GameOverScene]
 };
 const game = new Phaser.Game(config);
 </script>
