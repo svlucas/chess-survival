@@ -6,277 +6,149 @@
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser-arcade-physics.min.js"></script>
     <style>
         body { margin: 0; background: #1a1a1a; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-        canvas { border: 4px solid #444; }
+        canvas { border: 4px solid #4b250a; }
     </style>
 </head>
 <body>
 <script>
+// ============================================================
+// src/config/constants.js
+// ============================================================
 const TILE = 60;
 const BOARD = 8;
 const UI = 60;
 const SCALE = 4;
+const SIDEBAR_W = 110;
 
-const config = {
-    type: Phaser.AUTO,
-    width: (TILE * BOARD) + 110, 
-    height: (TILE * BOARD) + UI,
-    backgroundColor: '#222',
-    pixelArt: true,
-    scene: { preload: preload, create: create }
+// ============================================================
+// src/config/gamestate.js
+// Estado persistente entre partidas
+// ============================================================
+let globalState = {
+    highScore: parseInt(localStorage.getItem('cs_highScore')) || 0,
+    totalCaptures: JSON.parse(localStorage.getItem('cs_captures')) || { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 }
 };
 
-const game = new Phaser.Game(config);
-
-let queen, waveText, timerText, sidebarGroup;
-let queenPos = { x: 4, y: 7 };
-let enemies = [];
-let isGameOver = false;
-let turnCount = 0;
-let waveLevel = 1;
-let turnsInWave = 0;
-
-let captureStats = { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 };
-let captureHistory = [];
-
-const COLORS = ['#00000000', '#000000', '#ffffff', '#888888', '#ff4444'];
-
-// MATRIZES ATUALIZADAS
+// ============================================================
+// src/assets/matrices.js
+// ============================================================
 const mQueen = [[0,0,0,0,1,0,0,1,0,0,0,0],[0,1,0,1,1,1,1,1,1,0,1,0],[1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,2,2,1,1,2,2,1,1,0],[0,0,1,3,1,1,1,1,3,1,0,0], [0,0,0,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,1,1,2,2,2,2,2,2,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1]];
 const mKnight = [[0,0,0,0,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,0,0,0,0,0],[0,0,0,1,1,1,1,1,0,0,0,0],[0,0,1,1,1,3,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,0,0,0,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0],[0,0,0,0,0,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1]];
 const mPawn = [[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,3,1,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,1,1,2,2,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,0]];
 const mTower = [[1,1,0,1,1,0,1,1,0,1,1,0],[1,1,0,1,1,0,1,1,0,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,2,2,2,2,2,1,1,1,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,3,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,2,2,2,2,2,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,0]];
 const mBishop = [[0,0,0,0,0,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,0,0,0,0,0],[0,0,0,1,1,0,1,1,0,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,3,1,1,1,3,1,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,0,0,0,0],[0,0,0,0,1,1,1,0,0,0,0,0],[0,0,0,1,1,1,1,1,0,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,1,1,1,1,0]];
 
-function preload() {
-    drawTex(this, 'pQ', mQueen, SCALE);
-    drawTex(this, 'eP', mPawn, SCALE);
-    drawTex(this, 'eT', mTower, SCALE);
-    drawTex(this, 'eK', mKnight, SCALE);
-    drawTex(this, 'eB', mBishop, SCALE);
-    drawTex(this, 'eQ', mQueen, SCALE, true);
+// ============================================================
+// src/scenes/MenuScene.js
+// ============================================================
+class MenuScene extends Phaser.Scene {
+    constructor() { super('MenuScene'); }
+    preload() {
+        drawTex(this, 'pQ', mQueen, SCALE);
+        drawTex(this, 'eP', mPawn, SCALE);
+        drawTex(this, 'eT', mTower, SCALE);
+        drawTex(this, 'eK', mKnight, SCALE);
+        drawTex(this, 'eB', mBishop, SCALE);
+        drawTex(this, 'eQ', mQueen, SCALE, true);
+    }
+    create() {
+        const cx = this.cameras.main.width / 2;
+        this.add.text(cx, 150, 'CHESS SURVIVAL', { fontSize: '40px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
+        this.add.text(cx, 210, `MELHOR ONDA: ${globalState.highScore}`, { fontSize: '18px', fill: '#ffcc00', fontFamily: 'monospace' }).setOrigin(0.5);
+
+        let playBtn = this.add.text(cx, 350, '[ INICIAR JOGO ]', { fontSize: '24px', fill: '#fff', fontFamily: 'monospace' })
+            .setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+        playBtn.on('pointerdown', () => this.scene.start('GameScene'));
+        playBtn.on('pointerover', () => playBtn.setStyle({ fill: '#ffcc00' }));
+        playBtn.on('pointerout', () => playBtn.setStyle({ fill: '#fff' }));
+    }
 }
 
-function create() {
-    // Desenha Tabuleiro
-    for (let y = 0; y < BOARD; y++) {
-        for (let x = 0; x < BOARD; x++) {
-            let color = (x + y) % 2 === 0 ? 0xd1d1d1 : 0x8b4513;
-            this.add.rectangle(x * TILE + TILE/2, y * TILE + TILE/2 + UI, TILE, TILE, color);
-        }
+// ============================================================
+// src/scenes/GameScene.js
+// ============================================================
+class GameScene extends Phaser.Scene {
+    constructor() { super('GameScene'); }
+
+    init() {
+        this.queenPos = { x: 4, y: 7 };
+        this.enemies = [];
+        this.isGameOver = false;
+        this.turnCount = 0;
+        this.waveLevel = 1;
+        this.turnsInWave = 0;
+        this.captureStats = { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 };
+        this.captureHistory = [];
     }
 
-    // Borda marrom escuro (mais escura que as casas de 0x8b4513)
-    this.add.graphics()
-        .lineStyle(6, 0x4b250a) // Espessura 6 para ficar bem definida
-        .strokeRect(0, UI, TILE * BOARD, TILE * BOARD);
+    create() {
+        // Tabuleiro
+        for (let y = 0; y < BOARD; y++) {
+            for (let x = 0; x < BOARD; x++) {
+                let color = (x + y) % 2 === 0 ? 0xd1d1d1 : 0x8b4513;
+                this.add.rectangle(x * TILE + TILE/2, y * TILE + TILE/2 + UI, TILE, TILE, color);
+            }
+        }
+        // Borda Marrom
+        this.add.graphics().lineStyle(6, 0x4b250a).strokeRect(0, UI, TILE * BOARD, TILE * BOARD);
 
-    queen = this.add.sprite(getX(queenPos.x), getY(queenPos.y), 'pQ').setDepth(5);
-    waveText = this.add.text(10, 15, '', { fontSize: '14px', fill: '#fff', fontFamily: 'monospace' });
-    timerText = this.add.text(10, 35, '', { fontSize: '14px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' });
-    
-    sidebarGroup = this.add.group();
-    
-    updateUI(this);
-    spawnEnemy(this);
-
-    this.input.on('pointerdown', (pointer) => {
-        if (isGameOver) return;
-        let gx = Math.floor(pointer.x / TILE);
-        let gy = Math.floor((pointer.y - UI) / TILE);
+        this.queen = this.add.sprite(getX(this.queenPos.x), getY(this.queenPos.y), 'pQ').setDepth(5);
+        this.waveText = this.add.text(10, 15, '', { fontSize: '14px', fill: '#fff', fontFamily: 'monospace' });
+        this.timerText = this.add.text(10, 35, '', { fontSize: '14px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' });
+        this.sidebarGroup = this.add.group();
         
-        if (gy >= 0 && gy < BOARD && gx >= 0 && gx < BOARD) {
-            if (validMove(queenPos.x, queenPos.y, gx, gy) && pathClear(queenPos.x, queenPos.y, gx, gy)) {
-                
-                // Lógica de Captura
-                enemies = enemies.filter(e => {
-                    if (e.x === gx && e.y === gy) { 
-                        recordCapture(e.sprite.texture.key, this);
-                        e.sprite.destroy(); 
-                        return false; 
+        updateUI(this);
+        spawnEnemy(this);
+
+        this.input.on('pointerdown', (pointer) => {
+            if (this.isGameOver) return;
+            let gx = Math.floor(pointer.x / TILE);
+            let gy = Math.floor((pointer.y - UI) / TILE);
+            
+            if (gy >= 0 && gy < BOARD && gx >= 0 && gx < BOARD) {
+                // RESTAURAÇÃO: validMove e pathClear agora recebem a cena inteira (this)
+                if (validMove(this.queenPos.x, this.queenPos.y, gx, gy) && pathClear(this.queenPos.x, this.queenPos.y, gx, gy, this)) {
+                    
+                    // Captura
+                    this.enemies = this.enemies.filter(e => {
+                        if (e.x === gx && e.y === gy) { 
+                            recordCapture(e.sprite.texture.key, this);
+                            e.sprite.destroy(); 
+                            return false; 
+                        }
+                        return true;
+                    });
+
+                    // Move Rainha
+                    this.queenPos.x = gx; this.queenPos.y = gy;
+                    this.queen.x = getX(gx); this.queen.y = getY(gy);
+                    
+                    this.turnCount++; 
+                    this.turnsInWave++;
+                    
+                    // Movimento Inimigo com detecção de bloqueio (someoneMoved)
+                    const someoneMoved = moveEnemies(this);
+
+                    // RESTAURAÇÃO: Condição de Nova Onda (se limpou, se deu o tempo, ou se os inimigos estão todos travados)
+                    if (this.enemies.length === 0 || this.turnsInWave >= getTurnLimit(this.waveLevel) || (!someoneMoved && this.enemies.length > 0)) {
+                        nextWave(this);
                     }
-                    return true;
-                });
-
-                queenPos.x = gx; queenPos.y = gy;
-                queen.x = getX(gx); queen.y = getY(gy);
-                
-                turnCount++; 
-                turnsInWave++;
-                
-                let someoneMoved = false;
-                const oldPos = enemies.map(e => ({x: e.x, y: e.y}));
-                
-                moveEnemies();
-                
-                enemies.forEach((e, i) => {
-                    if (e.x !== oldPos[i].x || e.y !== oldPos[i].y) someoneMoved = true;
-                });
-
-                if (enemies.length === 0 || turnsInWave >= getTurnLimit() || (!someoneMoved && enemies.length > 0)) {
-                    nextWave(this);
+                    updateUI(this);
                 }
-                updateUI(this);
             }
-        }
-    });
-}
-
-function recordCapture(key, scene) {
-    if (captureStats[key] !== undefined) {
-        captureStats[key]++;
-        captureHistory.unshift(key);
-        if (captureHistory.length > 5) captureHistory.pop();
-        drawSidebar(scene);
-    }
-}
-
-function drawSidebar(scene) {
-    sidebarGroup.clear(true, true);
-    const startX = (TILE * BOARD) + 15; // Ajuste fino da margem esquerda da coluna
-    
-    // ÚLTIMAS 5 - Bem no topo
-    scene.add.text(startX, 70, 'ÚLTIMAS 5', { 
-        fontSize: '11px', 
-        fill: '#aaa', 
-        fontStyle: 'bold',
-        fontFamily: 'monospace'
-    }).setGroup(sidebarGroup);
-    
-    captureHistory.forEach((key, index) => {
-        let icon = scene.add.sprite(startX + 25, 105 + (index * 40), key)
-            .setScale(0.55) // Leve redução de escala para o novo espaço
-            .setAlpha(1 - (index * 0.15));
-        sidebarGroup.add(icon);
-    });
-
-    // TOTAL - Colado no histórico
-    scene.add.text(startX, 320, 'TOTAL', { 
-        fontSize: '11px', 
-        fill: '#aaa', 
-        fontStyle: 'bold',
-        fontFamily: 'monospace'
-    }).setGroup(sidebarGroup);
-    
-    const keys = ['eP', 'eT', 'eK', 'eB', 'eQ'];
-    keys.forEach((key, index) => {
-        let yPos = 350 + (index * 35);
-        let s = scene.add.sprite(startX + 10, yPos, key).setScale(0.35);
-        let t = scene.add.text(startX + 35, yPos - 8, `x ${captureStats[key]}`, { 
-            fontSize: '15px', 
-            fill: '#fff',
-            fontFamily: 'monospace'
         });
-        sidebarGroup.add(s); 
-        sidebarGroup.add(t);
-    });
-}
-
-// Auxiliar para adicionar ao grupo manualmente (Phaser 3)
-Phaser.GameObjects.Text.prototype.setGroup = function(group) { group.add(this); return this; };
-
-function updateUI(scene) { 
-    waveText.setText(`ONDA: ${waveLevel} | TURNO TOTAL: ${turnCount}`); 
-    let remaining = Math.max(0, getTurnLimit() - turnsInWave);
-    timerText.setText(`PRÓXIMA ONDA EM: ${remaining} TURNOS`);
-    drawSidebar(scene);
-}
-
-function getTurnLimit() { return Math.max(4, 16 - Math.floor(waveLevel / 5)); }
-
-function spawnEnemy(scene) {
-    let count = 0;
-    let isSpecial = (waveLevel % 5 === 0);
-    if (isSpecial) count = (waveLevel <= 55) ? 1 : (waveLevel <= 155 ? 2 : 3);
-    else count = (waveLevel <= 19) ? Phaser.Math.Between(1, 2) : (waveLevel <= 89 ? Phaser.Math.Between(1, 3) : 3);
-
-    for (let i = 0; i < count; i++) {
-        let free = [];
-        for(let x=0; x<BOARD; x++) if(!occ(x,0) && !(queenPos.x===x && queenPos.y===0)) free.push(x);
-        if(free.length > 0) {
-            let rx = Phaser.Utils.Array.GetRandom(free);
-            let type = 'pawn', tex = 'eP';
-            if (isSpecial) {
-                let pool = [{t:'tower', k:'eT'}, {t:'knight', k:'eK'}, {t:'bishop', k:'eB'}];
-                let p = pool[Math.floor(Math.random()*pool.length)];
-                type = p.t; tex = p.k;
-            }
-            let s = scene.add.sprite(getX(rx), getY(0), tex);
-            enemies.push({ sprite: s, x: rx, y: 0, type: type });
-        }
     }
 }
 
-function moveEnemies() {
-    for (let i = enemies.length - 1; i >= 0; i--) {
-        let e = enemies[i];
-        if (isGameOver) break;
-        if (checkCapture(e)) { gameOver(e); return; }
-        let nx = e.x, ny = e.y;
-
-        if (e.type === 'pawn') {
-            if (!occ(e.x, e.y + 1) && !(e.x === queenPos.x && e.y + 1 === queenPos.y)) ny++;
-            if (ny >= BOARD - 1) { e.type = 'queen'; e.sprite.setTexture('eQ'); }
-        } else if (e.type === 'tower') {
-            let dx = Math.abs(queenPos.x - e.x), dy = Math.abs(queenPos.y - e.y);
-            let dirs = dx > dy ? [{ax:'x',s:Math.sign(queenPos.x-e.x)},{ax:'y',s:Math.sign(queenPos.y-e.y)}] : [{ax:'y',s:Math.sign(queenPos.y-e.y)},{ax:'x',s:Math.sign(queenPos.x-e.x)}];
-            for (let d of dirs) {
-                let tx = e.x + (d.ax==='x'?d.s:0), ty = e.y + (d.ax==='y'?d.s:0);
-                if (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,e) && !(tx===queenPos.x && ty===queenPos.y)) {
-                    while (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,e) && !(tx===queenPos.x && ty===queenPos.y)) {
-                        nx = tx; ny = ty;
-                        tx += (d.ax==='x'?d.s:0); ty += (d.ax==='y'?d.s:0);
-                    }
-                    break;
-                }
-            }
-        } else if (e.type === 'knight') {
-            let m = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
-            let bd = Infinity;
-            m.forEach(v => {
-                let tx = e.x+v[0], ty = e.y+v[1];
-                if (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,e) && !(tx===queenPos.x && ty===queenPos.y)) {
-                    let d = Math.hypot(tx-queenPos.x, ty-queenPos.y);
-                    if(d < bd){ bd=d; nx=tx; ny=ty; }
-                }
-            });
-        } else if (e.type === 'bishop') {
-            let diags = [[1,1],[1,-1],[-1,1],[-1,-1]]; let bd = Infinity;
-            diags.forEach(d => {
-                for(let s=1; s<8; s++) {
-                    let tx = e.x+d[0]*s, ty = e.y+d[1]*s;
-                    if (tx<0 || tx>=8 || ty<0 || ty>=8 || occ(tx,ty,e)) break;
-                    let dist = Math.hypot(tx-queenPos.x, ty-queenPos.y);
-                    if(dist < bd){ bd=dist; nx=tx; ny=ty; }
-                }
-            });
-        } else if (e.type === 'queen') {
-            let dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]; let bd = Infinity;
-            dirs.forEach(d => {
-                for(let s=1; s<8; s++) {
-                    let tx = e.x+d[0]*s, ty = e.y+d[1]*s;
-                    if (tx<0 || tx>=8 || ty<0 || ty>=8 || occ(tx,ty,e) || (tx===queenPos.x && ty===queenPos.y)) break;
-                    let dist = Math.hypot(tx-queenPos.x, ty-queenPos.y);
-                    if(dist < bd){ bd=dist; nx=tx; ny=ty; }
-                }
-            });
-        }
-        if ((nx!==e.x || ny!==e.y)) { e.x=nx; e.y=ny; e.sprite.x=getX(nx); e.sprite.y=getY(ny); }
-    }
-}
-
-function checkCapture(e) {
-    let dx = Math.abs(queenPos.x - e.x), dy = Math.abs(queenPos.y - e.y);
-    if (e.type === 'pawn') return dx === 1 && (queenPos.y - e.y === 1);
-    if (e.type === 'tower') return (e.x === queenPos.x || e.y === queenPos.y) && pathClear(e.x, e.y, queenPos.x, queenPos.y);
-    if (e.type === 'bishop') return dx === dy && pathClear(e.x, e.y, queenPos.x, queenPos.y);
-    if (e.type === 'knight') return (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
-    if (e.type === 'queen') return (dx === dy || e.x === queenPos.x || e.y === queenPos.y) && pathClear(e.x, e.y, queenPos.x, queenPos.y);
-    return false;
-}
-
-function nextWave(scene) { waveLevel++; turnsInWave = 0; spawnEnemy(scene); }
+// ============================================================
+// src/utils/helpers.js
+// ============================================================
+function getX(v) { return v * TILE + TILE/2; }
+function getY(v) { return v * TILE + TILE/2 + UI; }
 
 function drawTex(scene, key, mat, sc, isEnemy = false) {
+    if (scene.textures.exists(key)) return;
     let h = mat.length, w = mat[0].length;
     let canvas = scene.textures.createCanvas(key, w * sc, h * sc);
     let ctx = canvas.getContext();
@@ -294,23 +166,172 @@ function drawTex(scene, key, mat, sc, isEnemy = false) {
     canvas.refresh();
 }
 
-function occ(x, y, self = null) { return enemies.some(e => e !== self && e.x === x && e.y === y); }
-function pathClear(x1, y1, x2, y2) {
+function updateUI(scene) { 
+    scene.waveText.setText(`ONDA: ${scene.waveLevel} | TURNO TOTAL: ${scene.turnCount}`); 
+    let remaining = Math.max(0, getTurnLimit(scene.waveLevel) - scene.turnsInWave);
+    scene.timerText.setText(`PRÓXIMA ONDA EM: ${remaining} TURNOS`);
+    drawSidebar(scene);
+}
+
+function drawSidebar(scene) {
+    scene.sidebarGroup.clear(true, true);
+    const startX = (TILE * BOARD) + 15;
+    
+    scene.add.text(startX, 70, 'ÚLTIMAS 5', { fontSize: '11px', fill: '#aaa', fontStyle: 'bold', fontFamily: 'monospace' }).setGroup(scene.sidebarGroup);
+    scene.captureHistory.forEach((key, i) => {
+        let icon = scene.add.sprite(startX + 25, 105 + (i * 40), key).setScale(0.55).setAlpha(1 - (i * 0.15));
+        scene.sidebarGroup.add(icon);
+    });
+
+    scene.add.text(startX, 320, 'TOTAL', { fontSize: '11px', fill: '#aaa', fontStyle: 'bold', fontFamily: 'monospace' }).setGroup(scene.sidebarGroup);
+    ['eP', 'eT', 'eK', 'eB', 'eQ'].forEach((key, i) => {
+        let yPos = 350 + (i * 35);
+        let s = scene.add.sprite(startX + 10, yPos, key).setScale(0.35);
+        let t = scene.add.text(startX + 35, yPos - 8, `x ${scene.captureStats[key]}`, { fontSize: '15px', fill: '#fff', fontFamily: 'monospace' });
+        scene.sidebarGroup.add(s); scene.sidebarGroup.add(t);
+    });
+}
+
+function recordCapture(key, scene) {
+    if (scene.captureStats[key] !== undefined) {
+        scene.captureStats[key]++;
+        scene.captureHistory.unshift(key);
+        if (scene.captureHistory.length > 5) scene.captureHistory.pop();
+    }
+}
+
+function spawnEnemy(scene) {
+    let isSpecial = (scene.waveLevel % 5 === 0);
+    let count = isSpecial ? (scene.waveLevel <= 55 ? 1 : (scene.waveLevel <= 155 ? 2 : 3)) : (scene.waveLevel <= 19 ? Phaser.Math.Between(1, 2) : 3);
+
+    for (let i = 0; i < count; i++) {
+        let free = [];
+        for(let x=0; x<BOARD; x++) if(!occ(x, 0, scene) && !(scene.queenPos.x===x && scene.queenPos.y===0)) free.push(x);
+        if(free.length > 0) {
+            let rx = Phaser.Utils.Array.GetRandom(free);
+            let type = 'pawn', tex = 'eP';
+            if (isSpecial) {
+                let p = Phaser.Utils.Array.GetRandom([{t:'tower', k:'eT'}, {t:'knight', k:'eK'}, {t:'bishop', k:'eB'}]);
+                type = p.t; tex = p.k;
+            }
+            scene.enemies.push({ sprite: scene.add.sprite(getX(rx), getY(0), tex), x: rx, y: 0, type: type });
+        }
+    }
+}
+
+function moveEnemies(scene) {
+    let moved = false;
+    for (let e of scene.enemies) {
+        if (scene.isGameOver) break;
+        if (checkCapture(e, scene)) { gameOver(e, scene); return true; }
+        
+        let oldX = e.x, oldY = e.y;
+        let nx = e.x, ny = e.y;
+
+        if (e.type === 'pawn') {
+            if (!occ(e.x, e.y + 1, scene) && !(e.x === scene.queenPos.x && e.y + 1 === scene.queenPos.y)) ny++;
+            if (ny >= BOARD - 1) { e.type = 'queen'; e.sprite.setTexture('eQ'); }
+        } else if (e.type === 'tower') {
+            let dx = Math.abs(scene.queenPos.x - e.x), dy = Math.abs(scene.queenPos.y - e.y);
+            let dirs = dx > dy ? [{ax:'x',s:Math.sign(scene.queenPos.x-e.x)},{ax:'y',s:Math.sign(scene.queenPos.y-e.y)}] : [{ax:'y',s:Math.sign(scene.queenPos.y-e.y)},{ax:'x',s:Math.sign(scene.queenPos.x-e.x)}];
+            for (let d of dirs) {
+                let tx = e.x + (d.ax==='x'?d.s:0), ty = e.y + (d.ax==='y'?d.s:0);
+                if (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,scene) && !(tx===scene.queenPos.x && ty===scene.queenPos.y)) {
+                    while (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,scene) && !(tx===scene.queenPos.x && ty===scene.queenPos.y)) {
+                        nx = tx; ny = ty;
+                        tx += (d.ax==='x'?d.s:0); ty += (d.ax==='y'?d.s:0);
+                    }
+                    break;
+                }
+            }
+        } else if (e.type === 'knight') {
+            let m = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]], bd = Infinity;
+            m.forEach(v => {
+                let tx = e.x+v[0], ty = e.y+v[1];
+                if (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,scene) && !(tx===scene.queenPos.x && ty===scene.queenPos.y)) {
+                    let d = Math.hypot(tx-scene.queenPos.x, ty-scene.queenPos.y);
+                    if(d < bd){ bd=d; nx=tx; ny=ty; }
+                }
+            });
+        } else if (e.type === 'bishop') {
+            let diags = [[1,1],[1,-1],[-1,1],[-1,-1]], bd = Infinity;
+            diags.forEach(d => {
+                for(let s=1; s<8; s++) {
+                    let tx = e.x+d[0]*s, ty = e.y+d[1]*s;
+                    if (tx<0 || tx>=8 || ty<0 || ty>=8 || occ(tx,ty,scene) || (tx===scene.queenPos.x && ty===scene.queenPos.y)) break;
+                    let dist = Math.hypot(tx-scene.queenPos.x, ty-scene.queenPos.y);
+                    if(dist < bd){ bd=dist; nx=tx; ny=ty; }
+                }
+            });
+        } else if (e.type === 'queen') {
+            let dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]], bd = Infinity;
+            dirs.forEach(d => {
+                for(let s=1; s<8; s++) {
+                    let tx = e.x+d[0]*s, ty = e.y+d[1]*s;
+                    if (tx<0 || tx>=8 || ty<0 || ty>=8 || occ(tx,ty,scene) || (tx===scene.queenPos.x && ty===scene.queenPos.y)) break;
+                    let dist = Math.hypot(tx-scene.queenPos.x, ty-scene.queenPos.y);
+                    if(dist < bd){ bd=dist; nx=tx; ny=ty; }
+                }
+            });
+        }
+        if (nx !== oldX || ny !== oldY) {
+            e.x = nx; e.y = ny; 
+            e.sprite.x = getX(nx); e.sprite.y = getY(ny);
+            moved = true;
+        }
+    }
+    return moved;
+}
+
+function checkCapture(e, scene) {
+    let dx = Math.abs(scene.queenPos.x - e.x), dy = Math.abs(scene.queenPos.y - e.y);
+    if (e.type === 'pawn') return dx === 1 && (scene.queenPos.y - e.y === 1);
+    if (e.type === 'tower') return (e.x === scene.queenPos.x || e.y === scene.queenPos.y) && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
+    if (e.type === 'bishop') return dx === dy && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
+    if (e.type === 'knight') return (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
+    if (e.type === 'queen') return (dx === dy || e.x === scene.queenPos.x || e.y === scene.queenPos.y) && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
+    return false;
+}
+
+function gameOver(e, scene) {
+    scene.isGameOver = true;
+    if (scene.waveLevel > globalState.highScore) {
+        globalState.highScore = scene.waveLevel;
+        localStorage.setItem('cs_highScore', globalState.highScore);
+    }
+    alert(`Fim de jogo! Onda: ${scene.waveLevel}`);
+    scene.scene.start('MenuScene');
+}
+
+function nextWave(scene) { scene.waveLevel++; scene.turnsInWave = 0; spawnEnemy(scene); }
+function occ(x, y, scene) { return scene.enemies.some(e => e.x === x && e.y === y); }
+
+function pathClear(x1, y1, x2, y2, scene) {
     let sx = Math.sign(x2-x1), sy = Math.sign(y2-y1);
     let cx = x1+sx, cy = y1+sy;
-    while (cx!==x2 || cy!==y2) { if (enemies.some(e=>e.x===cx && e.y===cy)) return false; cx+=sx; cy+=sy; }
+    while (cx!==x2 || cy!==y2) { 
+        if (scene.enemies.some(e=>e.x===cx && e.y===cy)) return false; 
+        cx+=sx; cy+=sy; 
+    }
     return true;
 }
-function validMove(sX, sY, eX, eY) { return (sX===eX || sY===eY || Math.abs(eX-sX)===Math.abs(eY-sY)) && (sX!==eX || sY!==eY); }
-function getX(v) { return v * TILE + TILE/2; }
-function getY(v) { return v * TILE + TILE/2 + UI; }
 
-function gameOver(e) {
-    isGameOver = true;
-    e.sprite.x = getX(queenPos.x); e.sprite.y = getY(queenPos.y);
-    queen.destroy();
-    setTimeout(() => { alert(`Fim de jogo! Sobreviveu ${waveLevel} ondas.`); location.reload(); }, 200);
-}
+function validMove(sX, sY, eX, eY) { return (sX===eX || sY===eY || Math.abs(eX-sX)===Math.abs(eY-sY)) && (sX!==eX || sY!==eY); }
+function getTurnLimit(wave) { return Math.max(4, 16 - Math.floor(wave / 5)); }
+Phaser.GameObjects.Text.prototype.setGroup = function(g) { g.add(this); return this; };
+
+// ============================================================
+// main.js
+// ============================================================
+const config = {
+    type: Phaser.AUTO,
+    width: (TILE * BOARD) + SIDEBAR_W,
+    height: (TILE * BOARD) + UI,
+    backgroundColor: '#222',
+    pixelArt: true,
+    scene: [MenuScene, GameScene]
+};
+const game = new Phaser.Game(config);
 </script>
 </body>
 </html>
