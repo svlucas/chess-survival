@@ -53,7 +53,7 @@ const lang = {
         back: "VOLTAR", lang_label: "IDIOMA", diff_label: "DIFICULDADE", wave: "ONDA",
         total_turns: "TURNO TOTAL", next_wave: "PRÓXIMA ONDA EM", turns: "TURNOS",
         last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIM DE JOGO",
-        survived: "SOBREVIVEU ATÉ A ONDA", report: "RELATÓRIO DE ABATES:", retry: "RECOMBATER",
+        survived: "SOBREVIVEU ATÉ A ONDA", report: "RELATÓRIO DE ABATES:", retry: "OUTRA VEZ",
         menu: "MENU PRINCIPAL", best: "MELHOR ONDA", total_games: "PARTIDAS", total_waves: "ONDAS TOTAIS",
         // Conquistas
         ach_title: "CONQUISTAS", locked: "BLOQUEADO",
@@ -374,12 +374,8 @@ class GameScene extends Phaser.Scene {
             if (this.isGameOver) return;
             let gx = Math.floor(pointer.x / TILE);
             let gy = Math.floor((pointer.y - UI) / TILE);
-            
             if (gy >= 0 && gy < BOARD && gx >= 0 && gx < BOARD) {
-                // RESTAURAÇÃO: validMove e pathClear agora recebem a cena inteira (this)
                 if (validMove(this.queenPos.x, this.queenPos.y, gx, gy) && pathClear(this.queenPos.x, this.queenPos.y, gx, gy, this)) {
-                    
-                    // Captura
                     this.enemies = this.enemies.filter(e => {
                         if (e.x === gx && e.y === gy) { 
                             recordCapture(e.sprite.texture.key, this);
@@ -388,19 +384,12 @@ class GameScene extends Phaser.Scene {
                         }
                         return true;
                     });
-
-                    // Move Rainha
                     this.queenPos.x = gx; this.queenPos.y = gy;
                     this.queen.x = getX(gx); this.queen.y = getY(gy);
-                    
                     this.turnCount++; 
                     this.turnsInWave++;
-                    
-                    // Movimento Inimigo com detecção de bloqueio (someoneMoved)
                     const someoneMoved = moveEnemies(this);
-
-                    // RESTAURAÇÃO: Condição de Nova Onda (se limpou, se deu o tempo, ou se os inimigos estão todos travados)
-                    if (this.enemies.length === 0 || this.turnsInWave >= getTurnLimit(this.waveLevel) || (!someoneMoved && this.enemies.length > 0)) {
+                    if (this.enemies.length === 0 || this.turnsInWave >= getTurnLimit(this.waveLevel, globalState.difficulty) || (!someoneMoved && this.enemies.length > 0)) {
                         nextWave(this);
                     }
                     updateUI(this);
@@ -438,7 +427,7 @@ function drawTex(scene, key, mat, sc, isEnemy = false) {
 
 function updateUI(scene) { 
     scene.waveText.setText(`${t('wave')}: ${scene.waveLevel} | ${t('total_turns')}: ${scene.turnCount}`); 
-    let remaining = Math.max(0, getTurnLimit(scene.waveLevel) - scene.turnsInWave);
+    let remaining = Math.max(0, getTurnLimit(scene.waveLevel, globalState.difficulty) - scene.turnsInWave);
     scene.timerText.setText(`${t('next_wave')}: ${remaining} ${t('turns')}`);
     drawSidebar(scene);
 }
@@ -525,16 +514,30 @@ function moveEnemies(scene) {
             if (!occ(e.x, e.y + 1, scene) && !(e.x === scene.queenPos.x && e.y + 1 === scene.queenPos.y)) ny++;
             if (ny >= BOARD - 1) { e.type = 'queen'; e.sprite.setTexture('eQ'); }
         } else if (e.type === 'tower') {
-            let dx = Math.abs(scene.queenPos.x - e.x), dy = Math.abs(scene.queenPos.y - e.y);
-            let dirs = dx > dy ? [{ax:'x',s:Math.sign(scene.queenPos.x-e.x)},{ax:'y',s:Math.sign(scene.queenPos.y-e.y)}] : [{ax:'y',s:Math.sign(scene.queenPos.y-e.y)},{ax:'x',s:Math.sign(scene.queenPos.x-e.x)}];
+            let dirs = [
+                { x: Math.sign(scene.queenPos.x - e.x), y: 0 },
+                { x: 0, y: Math.sign(scene.queenPos.y - e.y) }
+            ];
+            let dx = Math.abs(scene.queenPos.x - e.x);
+            let dy = Math.abs(scene.queenPos.y - e.y);
+            if (dy > dx) dirs.reverse();
             for (let d of dirs) {
-                let tx = e.x + (d.ax==='x'?d.s:0), ty = e.y + (d.ax==='y'?d.s:0);
-                if (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,scene) && !(tx===scene.queenPos.x && ty===scene.queenPos.y)) {
-                    while (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,scene) && !(tx===scene.queenPos.x && ty===scene.queenPos.y)) {
-                        nx = tx; ny = ty;
-                        tx += (d.ax==='x'?d.s:0); ty += (d.ax==='y'?d.s:0);
-                    }
-                    break;
+                if (d.x === 0 && d.y === 0) continue;
+                let tx = e.x + d.x;
+                let ty = e.y + d.y;
+                let bestX = e.x;
+                let bestY = e.y;
+                while (tx >= 0 && tx < 8 && ty >= 0 && ty < 8 && !occ(tx, ty, scene) && !(tx === scene.queenPos.x && ty === scene.queenPos.y)) {
+                    bestX = tx;
+                    bestY = ty;
+                    if (bestX === scene.queenPos.x || bestY === scene.queenPos.y) break;
+                    tx += d.x;
+                    ty += d.y;
+                }
+                if (bestX !== e.x || bestY !== e.y) {
+                    nx = bestX;
+                    ny = bestY;
+                    break; 
                 }
             }
         } else if (e.type === 'knight') {
@@ -545,17 +548,45 @@ function moveEnemies(scene) {
                     let d = Math.hypot(tx-scene.queenPos.x, ty-scene.queenPos.y);
                     if(d < bd){ bd=d; nx=tx; ny=ty; }
                 }
-            });
+            });        
         } else if (e.type === 'bishop') {
-            let diags = [[1,1],[1,-1],[-1,1],[-1,-1]], bd = Infinity;
-            diags.forEach(d => {
-                for(let s=1; s<8; s++) {
-                    let tx = e.x+d[0]*s, ty = e.y+d[1]*s;
-                    if (tx<0 || tx>=8 || ty<0 || ty>=8 || occ(tx,ty,scene) || (tx===scene.queenPos.x && ty===scene.queenPos.y)) break;
-                    let dist = Math.hypot(tx-scene.queenPos.x, ty-scene.queenPos.y);
-                    if(dist < bd){ bd=dist; nx=tx; ny=ty; }
+            let bishopColor = (e.x + e.y) % 2;
+            let queenColor = (scene.queenPos.x + scene.queenPos.y) % 2;
+            let sameColor = (bishopColor === queenColor);
+            let dirs = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+            let possibleMoves = [];
+            for (let d of dirs) {
+                for (let s = 1; s < 8; s++) {
+                    let tx = e.x + d[0] * s;
+                    let ty = e.y + d[1] * s;
+                    if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8 || occ(tx, ty, scene)) break;
+                    if (tx === scene.queenPos.x && ty === scene.queenPos.y) break;                    
+                    possibleMoves.push({ x: tx, y: ty });
                 }
-            });
+            }
+            if (possibleMoves.length > 0) {
+                let bestMove = { x: e.x, y: e.y };
+                if (sameColor) {
+                    let aligned = possibleMoves.filter(m => Math.abs(m.x - scene.queenPos.x) === Math.abs(m.y - scene.queenPos.y));
+                    if (aligned.length > 0) {
+                        aligned.sort((a, b) => Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y) - Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y));
+                        bestMove = aligned[0];
+                    } else {
+                        possibleMoves.sort((a, b) => Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y) - Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y));
+                        bestMove = possibleMoves[0];
+                    }
+                } else {
+                    let edgeMoves = possibleMoves.filter(m => m.x === 0 || m.x === 7 || m.y === 0 || m.y === 7);
+                    if (edgeMoves.length > 0) {
+                        edgeMoves.sort((a, b) => Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y) - Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y));
+                        bestMove = edgeMoves[0];
+                    } else {
+                        possibleMoves.sort((a, b) => Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y) - Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y));
+                        bestMove = possibleMoves[0];
+                    }
+                }
+                nx = bestMove.x; ny = bestMove.y;
+            }
         } else if (e.type === 'queen') {
             let dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]], bd = Infinity;
             dirs.forEach(d => {
@@ -649,7 +680,24 @@ function pathClear(x1, y1, x2, y2, scene) {
 }
 
 function validMove(sX, sY, eX, eY) { return (sX===eX || sY===eY || Math.abs(eX-sX)===Math.abs(eY-sY)) && (sX!==eX || sY!==eY); }
-function getTurnLimit(wave) { return Math.max(4, 16 - Math.floor(wave / 5)); }
+function getTurnLimit(wave, difficulty) {
+    let base, decayRate;
+    switch (difficulty) {
+        case 'easy': 
+            base = 12; 
+            decayRate = 5;
+            break;
+        case 'hardcore': 
+            base = 6; 
+            decayRate = 2;
+            break;
+        default: // normal
+            base = 9; 
+            decayRate = 3;
+            break;
+    }
+    return Math.max(2, base - Math.floor(wave / decayRate));
+}
 Phaser.GameObjects.Text.prototype.setGroup = function(g) { g.add(this); return this; };
 
 // ============================================================
