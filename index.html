@@ -69,7 +69,10 @@ const lang = {
         ach_time_n: "Mestre do Tempo", ach_time_d: "Vença no último turno da onda",
         ach_turist_n: "Turista", ach_turist_d: "Visite os 4 cantos em uma partida",
         ach_genocide_n: "Genocídio de Madeira", ach_genocide_d: "Capture 2.000 peças no total",
-        ach_grand_n: "Grande Mestre", ach_grand_d: "Alcance a Onda 100"
+        ach_grand_n: "Grande Mestre", ach_grand_d: "Alcance a Onda 100",
+        credits_btn: "CRÉDITOS", credits_title: "CRÉDITOS", dev_label: "DESENVOLVIMENTO",
+        ai_label: "IA CO-AUTORA", ai_desc: "Gemini (Google)", design_label: "DESIGN & LÓGICA",
+        thanks: "OBRIGADO POR JOGAR!"
     },
     en: {
         title: "CHESS SURVIVAL", start: "START GAME", options: "OPTIONS", stats: "STATISTICS",
@@ -92,7 +95,10 @@ const lang = {
         ach_time_n: "Time Master", ach_time_d: "Win on the last turn of the wave",
         ach_turist_n: "Tourist", ach_turist_d: "Visit all 4 corners in one game",
         ach_genocide_n: "Wooden Genocide", ach_genocide_d: "Capture 2,000 pieces in total",
-        ach_grand_n: "Grandmaster", ach_grand_d: "Reach Wave 100"
+        ach_grand_n: "Grandmaster", ach_grand_d: "Reach Wave 100",
+        credits_btn: "CREDITS", credits_title: "CREDITS", dev_label: "DEVELOPMENT",
+        ai_label: "AI CO-AUTHOR", ai_desc: "Gemini (Google)", design_label: "DESIGN & LOGIC",
+        thanks: "THANKS FOR PLAYING!"
     },
     es: {
         title: "CHESS SURVIVAL", start: "INICIAR JUEGO", options: "AJUSTES", stats: "ESTADÍSTICAS",
@@ -115,7 +121,10 @@ const lang = {
         ach_time_n: "Maestro del Tiempo", ach_time_d: "Gana en el último turno de la oleada",
         ach_turist_n: "Turista", ach_turist_d: "Visita las 4 esquinas en una partida",
         ach_genocide_n: "Genocidio de Madera", ach_genocide_d: "Captura 2.000 piezas en total",
-        ach_grand_n: "Gran Maestro", ach_grand_d: "Llega a la Oleada 100"
+        ach_grand_n: "Gran Maestro", ach_grand_d: "Llega a la Oleada 100",
+        credits_btn: "CRÉDITOS", credits_title: "CRÉDITOS", dev_label: "DESARROLLO",
+        ai_label: "IA COAUTORA", ai_desc: "Gemini (Google)", design_label: "DISEÑO Y LÓGICA",
+        thanks: "¡GRACIAS POR JUGAR!"
     }
 };
 
@@ -134,18 +143,37 @@ class MenuScene extends Phaser.Scene {
     }
     create() {
         const cx = this.cameras.main.width / 2;
-        this.add.text(cx, 150, t('title'), { fontSize: '40px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
-        
-        const style = { fontSize: '22px', fill: '#fff', fontFamily: 'monospace' };
-        let btnPlay = this.add.text(cx, 300, t('start'), style).setOrigin(0.5).setInteractive({useHandCursor:true});
-        let btnOpt = this.add.text(cx, 360, t('options'), style).setOrigin(0.5).setInteractive({useHandCursor:true});
-        let btnStats = this.add.text(cx, 420, t('stats'), style).setOrigin(0.5).setInteractive({useHandCursor:true});
-        let btnAch = this.add.text(cx, 470, t('ach_title'), {fontSize: '20px', fill: '#fff', fontFamily: 'monospace' }).setOrigin(0.5).setInteractive({useHandCursor:true});
 
+        // Título com um pouco mais de presença
+        this.add.text(cx, 120, t('title'), { 
+            fontSize: '48px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace',
+            shadow: { blur: 10, color: '#000', fill: true } 
+        }).setOrigin(0.5);
+
+        // BOTÃO JOGAR - Destaque Total
+        const playStyle = { fontSize: '32px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' };
+        let btnPlay = this.add.text(cx, 250, t('start'), playStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
+
+        // Agrupamento das Opções Secundárias (mais próximas e menores)
+        const optStyle = { fontSize: '18px', fill: '#ccc', fontFamily: 'monospace' };
+        let btnOpt = this.add.text(cx, 350, t('options'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
+        let btnStats = this.add.text(cx, 390, t('stats'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
+        let btnAch = this.add.text(cx, 430, t('ach_title'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
+        let btnCredits = this.add.text(cx, 470, t('credits_btn'), optStyle).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+        // Efeitos de Hover (para manter o feedback visual)
+        [btnPlay, btnOpt, btnStats, btnAch, btnCredits].forEach(btn => {
+            const originalColor = btn.style.color;
+            btn.on('pointerover', () => btn.setStyle({ fill: '#fff' }));
+            btn.on('pointerout', () => btn.setStyle({ fill: originalColor }));
+        });
+
+        // Eventos de clique
         btnPlay.on('pointerdown', () => this.scene.start('GameScene'));
         btnOpt.on('pointerdown', () => this.scene.start('OptionsScene'));
         btnStats.on('pointerdown', () => this.scene.start('StatsScene'));
         btnAch.on('pointerdown', () => this.scene.start('AchievementsScene'));
+        btnCredits.on('pointerdown', () => this.scene.start('CreditsScene'));
     }
 }
 
@@ -324,6 +352,46 @@ class AchievementsScene extends Phaser.Scene {
         back.on('pointerdown', () => this.scene.start('MenuScene'));
         back.on('pointerover', () => back.setStyle({ fill: '#ffcc00' }));
         back.on('pointerout', () => back.setStyle({ fill: '#fff' }));
+    }
+}
+
+// ============================================================
+// src/scenes/CreditsScene.js
+// ============================================================
+class CreditsScene extends Phaser.Scene {
+    constructor() { super('CreditsScene'); }
+
+    create() {
+        const cx = this.cameras.main.width / 2;
+        const cy = this.cameras.main.height / 2;
+
+        this.add.text(cx, 80, t('credits_title'), { 
+            fontSize: '32px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' 
+        }).setOrigin(0.5);
+        const content = [
+            { label: t('dev_label'), value: "svlucas" },
+            { label: t('ai_label'), value: t('ai_desc') },
+            { label: t('design_label'), value: "svlucas & Gemini" },
+            { label: "", value: "Phaser 3 Framework" }
+        ];
+        content.forEach((item, i) => {
+            const y = 180 + (i * 70);
+            if (item.label) {
+                this.add.text(cx, y, item.label, { fontSize: '14px', fill: '#888', fontFamily: 'monospace' }).setOrigin(0.5);
+            }
+            this.add.text(cx, y + 25, item.value, { fontSize: '22px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
+        });
+        this.add.text(cx, 450, t('thanks'), { fontSize: '18px', fill: '#ffcc00', fontStyle: 'italic', fontFamily: 'monospace' }).setOrigin(0.5);
+
+        let back = this.add.text(cx, 530, t('back'), { 
+            fontSize: '20px', fill: '#fff', fontFamily: 'monospace' 
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+        back.on('pointerdown', () => this.scene.start('MenuScene'));
+        back.on('pointerover', () => back.setStyle({ fill: '#ffcc00' }));
+        back.on('pointerout', () => back.setStyle({ fill: '#fff' }));
+        
+        this.cameras.main.fadeIn(500, 0, 0, 0);
     }
 }
 
@@ -756,7 +824,7 @@ const config = {
     height: (TILE * BOARD) + UI,
     backgroundColor: '#222',
     pixelArt: true,
-    scene: [MenuScene, GameScene, GameOverScene, OptionsScene, StatsScene, AchievementsScene]
+    scene: [MenuScene, GameScene, GameOverScene, OptionsScene, StatsScene, AchievementsScene, CreditsScene]
 };
 const game = new Phaser.Game(config);
 </script>
