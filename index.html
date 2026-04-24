@@ -31,7 +31,7 @@ let globalState = {
     totalTurns: parseInt(localStorage.getItem('cs_totalTurns')) || 0,
     totalCaptures: JSON.parse(localStorage.getItem('cs_captures')) || { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 },
     achievements: JSON.parse(localStorage.getItem('cs_ach')) || [],
-    language: localStorage.getItem('cs_lang') || 'pt',
+    language: localStorage.getItem('cs_lang') || 'en',
     difficulty: localStorage.getItem('cs_diff') || 'normal'
 };
 
@@ -55,15 +55,21 @@ const lang = {
         last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIM DE JOGO",
         survived: "SOBREVIVEU ATÉ A ONDA", report: "RELATÓRIO DE ABATES:", retry: "OUTRA VEZ",
         menu: "MENU PRINCIPAL", best: "MELHOR ONDA", total_games: "PARTIDAS", total_waves: "ONDAS TOTAIS",
-        // Conquistas
         ach_title: "CONQUISTAS", locked: "BLOQUEADO",
-        ach_pawn_name: "Revolta Camponesa", ach_pawn_desc: "Capture 500 Peões",
-        ach_tower_name: "Queda da Bastilha", ach_tower_desc: "Capture 70 Torres",
-        ach_queen_name: "Usurpador de Tronos", ach_queen_desc: "Capture 50 Rainhas",
-        ach_bishop_name: "Inquisição Terminada", ach_bishop_desc: "Capture 60 Bispos",
-        ach_knight_name: "Domador de Feras", ach_knight_desc: "Capture 40 Cavalos",
-        ach_death_k_name: "Cavalo de Troia", ach_death_k_desc: "Seja capturado por um Cavalo",
-        ach_hard_name: "Veterano Hardcore", ach_hard_desc: "Onda 10 no Hardcore"
+        ach_pawn_500_n: "Revolta Camponesa", ach_pawn_500_d: "Capture 500 Peões no total",
+        ach_tower_70_n: "Queda da Bastilha", ach_tower_70_d: "Capture 70 Torres no total",
+        ach_bishop_60_n: "Inquisição Terminada", ach_bishop_60_d: "Capture 60 Bispos no total",
+        ach_knight_40_n: "Domador de Feras", ach_knight_40_d: "Capture 40 Cavalos no total",
+        ach_queen_50_n: "Usurpador de Tronos", ach_queen_50_d: "Capture 50 Rainhas no total",
+        ach_death_k_n: "Cavalo de Troia", ach_death_k_d: "Seja capturado por um Cavalo",
+        ach_pawn_death_n: "Dignidade Zero", ach_pawn_death_d: "Seja capturado por um Peão",
+        ach_hard_10_n: "Veterano Hardcore", ach_hard_10_d: "Chegue à Onda 50 no Hardcore",
+        ach_speed_3_n: "Xeque-Mate Veloz", ach_speed_3_d: "Limpe uma onda em menos de 3 turnos",
+        ach_efficiency_n: "Eficiência Real", ach_efficiency_d: "Capture a Rainha primeiro na onda",
+        ach_time_n: "Mestre do Tempo", ach_time_d: "Vença no último turno da onda",
+        ach_turist_n: "Turista", ach_turist_d: "Visite os 4 cantos em uma partida",
+        ach_genocide_n: "Genocídio de Madeira", ach_genocide_d: "Capture 2.000 peças no total",
+        ach_grand_n: "Grande Mestre", ach_grand_d: "Alcance a Onda 100"
     },
     en: {
         title: "CHESS SURVIVAL", start: "START GAME", options: "OPTIONS", stats: "STATISTICS",
@@ -72,15 +78,21 @@ const lang = {
         last_captures: "LAST 5", total: "TOTAL", game_over: "GAME OVER",
         survived: "SURVIVED UNTIL WAVE", report: "CAPTURE REPORT:", retry: "RETRY",
         menu: "MAIN MENU", best: "BEST WAVE", total_games: "GAMES", total_waves: "TOTAL WAVES",
-        // Achievements
         ach_title: "ACHIEVEMENTS", locked: "LOCKED",
-        ach_pawn_name: "Peasant Revolt", ach_pawn_desc: "Capture 500 Pawns",
-        ach_tower_name: "Fall of the Bastille", ach_tower_desc: "Capture 70 Rooks",
-        ach_queen_name: "Usurper of Thrones", ach_queen_desc: "Capture 50 Queens",
-        ach_bishop_name: "Inquisition Over", ach_bishop_desc: "Capture 60 Bishops",
-        ach_knight_name: "Beast Tamer", ach_knight_desc: "Capture 40 Knights",
-        ach_death_k_name: "Trojan Horse", ach_death_k_desc: "Be captured by a Knight",
-        ach_hard_name: "Hardcore Veteran", ach_hard_desc: "Reach Wave 10 on Hardcore"
+        ach_pawn_500_n: "Peasant Revolt", ach_pawn_500_d: "Capture 500 Pawns in total",
+        ach_tower_70_n: "Fall of the Bastille", ach_tower_70_d: "Capture 70 Rooks in total",
+        ach_bishop_60_n: "Inquisition Over", ach_bishop_60_d: "Capture 60 Bishops in total",
+        ach_knight_40_n: "Beast Tamer", ach_knight_40_d: "Capture 40 Knights in total",
+        ach_queen_50_n: "Usurper of Thrones", ach_queen_50_d: "Capture 50 Queens in total",
+        ach_death_k_n: "Trojan Horse", ach_death_k_d: "Be captured by a Knight",
+        ach_pawn_death_n: "Zero Dignity", ach_pawn_death_d: "Be captured by a Pawn",
+        ach_hard_10_n: "Hardcore Veteran", ach_hard_10_d: "Reach Wave 50 on Hardcore",
+        ach_speed_3_n: "Fast Checkmate", ach_speed_3_d: "Clear a wave in under 3 turns",
+        ach_efficiency_n: "Royal Efficiency", ach_efficiency_d: "Capture the Queen first in a wave",
+        ach_time_n: "Time Master", ach_time_d: "Win on the last turn of the wave",
+        ach_turist_n: "Tourist", ach_turist_d: "Visit all 4 corners in one game",
+        ach_genocide_n: "Wooden Genocide", ach_genocide_d: "Capture 2,000 pieces in total",
+        ach_grand_n: "Grandmaster", ach_grand_d: "Reach Wave 100"
     },
     es: {
         title: "CHESS SURVIVAL", start: "INICIAR JUEGO", options: "AJUSTES", stats: "ESTADÍSTICAS",
@@ -89,15 +101,21 @@ const lang = {
         last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIN DEL JUEGO",
         survived: "SOBREVIVISTE HASTA LA OLEADA", report: "REPORTE DE CAPTURAS:", retry: "REINTENTAR",
         menu: "MENÚ PRINCIPAL", best: "MEJOR OLEADA", total_games: "PARTIDAS", total_waves: "OLEADAS TOTALES",
-        // Logros
         ach_title: "LOGROS", locked: "BLOQUEADO",
-        ach_pawn_name: "Revuelta Campesina", ach_pawn_desc: "Captura 500 Peones",
-        ach_tower_name: "Caída de la Bastilla", ach_tower_desc: "Captura 70 Torres",
-        ach_queen_name: "Usurpador de Tronos", ach_queen_desc: "Captura 50 Reinas",
-        ach_bishop_name: "Inquisición Terminada", ach_bishop_desc: "Captura 60 Alfiles",
-        ach_knight_name: "Domador de Bestias", ach_knight_desc: "Captura 40 Caballos",
-        ach_death_k_name: "Caballo de Troya", ach_death_k_desc: "Sé capturado por un Caballo",
-        ach_hard_name: "Veterano Hardcore", ach_hard_desc: "Oleada 10 en Hardcore"
+        ach_pawn_500_n: "Revuelta Campesina", ach_pawn_500_d: "Captura 500 Peones en total",
+        ach_tower_70_n: "Caída de la Bastilla", ach_tower_70_d: "Captura 70 Torres en total",
+        ach_bishop_60_n: "Inquisición Terminada", ach_bishop_60_d: "Captura 60 Alfiles en total",
+        ach_knight_40_n: "Domador de Bestias", ach_knight_40_d: "Captura 40 Caballos en total",
+        ach_queen_50_n: "Usurpador de Tronos", ach_queen_50_d: "Captura 50 Reinas en total",
+        ach_death_k_n: "Caballo de Troya", ach_death_k_d: "Sé capturado por un Caballo",
+        ach_pawn_death_n: "Dignidad Cero", ach_pawn_death_d: "Sé capturado por un Peón",
+        ach_hard_10_n: "Veterano Hardcore", ach_hard_10_d: "Llega a la Oleada 50 en Hardcore",
+        ach_speed_3_n: "Jaque Mate Veloz", ach_speed_3_d: "Limpia una oleada en menos de 3 turnos",
+        ach_efficiency_n: "Eficiencia Real", ach_efficiency_d: "Captura a la Reina primero en la oleada",
+        ach_time_n: "Maestro del Tiempo", ach_time_d: "Gana en el último turno de la oleada",
+        ach_turist_n: "Turista", ach_turist_d: "Visita las 4 esquinas en una partida",
+        ach_genocide_n: "Genocidio de Madera", ach_genocide_d: "Captura 2.000 piezas en total",
+        ach_grand_n: "Gran Maestro", ach_grand_d: "Llega a la Oleada 100"
     }
 };
 
@@ -242,58 +260,63 @@ class AchievementsScene extends Phaser.Scene {
         const cx = this.cameras.main.width / 2;
         const gs = globalState;
 
-        // Título
-        this.add.text(cx, 50, t('ach_title'), { 
-            fontSize: '30px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' 
+        this.add.text(cx, 40, t('ach_title').replace(/[\[\]]/g, ""), { 
+            fontSize: '28px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' 
         }).setOrigin(0.5);
 
-        // Lista de Conquistas
-        const achievements = [
-            { id: 'pawn_500', name: t('ach_pawn_name'), desc: t('ach_pawn_desc'), icon: 'eP' },
-            { id: 'tower_70', name: t('ach_tower_name'), desc: t('ach_tower_desc'), icon: 'eT' },
-            { id: 'queen_50', name: t('ach_queen_name'), desc: t('ach_queen_desc'), icon: 'eQ' },
-            { id: 'bishop_60', name: t('ach_bishop_name'), desc: t('ach_bishop_desc'), icon: 'eB' },
-            { id: 'knight_40', name: t('ach_knight_name'), desc: t('ach_knight_desc'), icon: 'eK' },
-            { id: 'death_knight', name: t('ach_death_k_name'), desc: t('ach_death_k_desc'), icon: 'eK' },
-            { id: 'hard_10', name: t('ach_hard_name'), desc: t('ach_hard_desc'), icon: 'eQ' }
+        const maskRect = this.add.graphics().fillRect(cx - 250, 80, 500, 380); // Área visível
+        const container = this.add.container(0, 0);
+        container.setMask(maskRect.createGeometryMask());
+
+        const achList = [
+            { id: 'pawn_500', n: 'ach_pawn_500_n', d: 'ach_pawn_500_d', icon: 'eP' },
+            { id: 'tower_70', n: 'ach_tower_70_n', d: 'ach_tower_70_d', icon: 'eT' },
+            { id: 'bishop_60', n: 'ach_bishop_60_n', d: 'ach_bishop_60_d', icon: 'eB' },
+            { id: 'knight_40', n: 'ach_knight_40_n', d: 'ach_knight_40_d', icon: 'eK' },
+            { id: 'queen_50', n: 'ach_queen_50_n', d: 'ach_queen_50_d', icon: 'eQ' },
+            { id: 'genocide_2000', n: 'ach_genocide_n', d: 'ach_genocide_d', icon: 'eT' },
+            { id: 'speed_3', n: 'ach_speed_3_n', d: 'ach_speed_3_d', icon: 'pQ' },
+            { id: 'efficiency_queen', n: 'ach_efficiency_n', d: 'ach_efficiency_d', icon: 'eQ' },
+            { id: 'pawn_death', n: 'ach_pawn_death_n', d: 'ach_pawn_death_d', icon: 'eP' },
+            { id: 'death_knight', n: 'ach_death_k_n', d: 'ach_death_k_d', icon: 'eK' },
+            { id: 'time_master', n: 'ach_time_n', d: 'ach_time_d', icon: 'pQ' },
+            { id: 'turist', n: 'ach_turist_n', d: 'ach_turist_d', icon: 'pQ' },
+            { id: 'hard_50', n: 'ach_hard_10_n', d: 'ach_hard_10_d', icon: 'eQ' },
+            { id: 'wave_100', n: 'ach_grand_n', d: 'ach_grand_d', icon: 'pQ' }
         ];
 
-        achievements.forEach((ach, i) => {
-            const y = 130 + (i * 55);
+        achList.forEach((ach, i) => {
+            const y = 110 + (i * 65);
             const isUnlocked = gs.achievements.includes(ach.id);
-            
-            // Fundo da "Carta" de conquista
-            this.add.rectangle(cx, y, 450, 50, 0xffffff, isUnlocked ? 0.1 : 0.03).setOrigin(0.5);
-
-            // Ícone (Se bloqueado, fica escuro e menor)
-            const img = this.add.sprite(cx - 190, y, ach.icon)
-                .setScale(isUnlocked ? 0.5 : 0.4)
-                .setAlpha(isUnlocked ? 1 : 0.2);
-            
-            if (isUnlocked && ach.id === 'queen_50') img.setTint(0xffcc00); // Brilho especial
-
-            // Nome e Descrição
-            const titleText = isUnlocked ? ach.name : "???";
-            this.add.text(cx - 150, y - 10, titleText, {
-                fontSize: '16px', 
-                fill: isUnlocked ? '#fff' : '#666', 
-                fontStyle: 'bold',
-                fontFamily: 'monospace'
+            let bg = this.add.rectangle(cx, y, 460, 55, 0xffffff, isUnlocked ? 0.1 : 0.03).setOrigin(0.5);
+            let img = this.add.sprite(cx - 200, y, ach.icon).setScale(isUnlocked ? 0.6 : 0.4).setAlpha(isUnlocked ? 1 : 0.2);
+            if (isUnlocked && (ach.id.includes('queen') || ach.id.includes('hard'))) img.setTint(0xffcc00);
+            let name = this.add.text(cx - 160, y - 12, isUnlocked ? t(ach.n) : t('locked'), {
+                fontSize: '16px', fill: isUnlocked ? '#ffcc00' : '#666', fontStyle: 'bold', fontFamily: 'monospace'
             });
-
-            this.add.text(cx - 150, y + 8, ach.desc, {
-                fontSize: '11px', 
-                fill: isUnlocked ? '#aaa' : '#444',
-                fontFamily: 'monospace'
+            let desc = this.add.text(cx - 160, y + 8, t(ach.d), {
+                fontSize: '11px', fill: isUnlocked ? '#ccc' : '#444', fontFamily: 'monospace'
             });
-
-            // Selo de "OK"
             if (isUnlocked) {
-                this.add.text(cx + 180, y, "✔", { fill: '#00ff00', fontSize: '20px' }).setOrigin(0.5);
+                this.add.text(cx + 200, y, "✔", { fill: '#00ff00', fontSize: '20px' }).setOrigin(0.5);
+            }
+            container.add([bg, img, name, desc]);
+        });
+        const minScroll = -(achList.length * 65 - 350);
+        const maxScroll = 0;
+
+        this.input.on('wheel', (pointer, gameObjects, deltaX, deltaY, deltaZ) => {
+            container.y = Phaser.Math.Clamp(container.y - deltaY, minScroll, maxScroll);
+        });
+        let isDragging = false;
+        this.input.on('pointerdown', () => isDragging = true);
+        this.input.on('pointerup', () => isDragging = false);
+        this.input.on('pointermove', (p) => {
+            if (isDragging) {
+                let diff = p.y - p.prevPointer.y;
+                container.y = Phaser.Math.Clamp(container.y + diff, minScroll, maxScroll);
             }
         });
-
-        // Botão Voltar
         let back = this.add.text(cx, 510, t('back'), { 
             fontSize: '20px', fill: '#fff', fontFamily: 'monospace' 
         }).setOrigin(0.5).setInteractive({ useHandCursor: true });
@@ -349,6 +372,9 @@ class GameScene extends Phaser.Scene {
         this.turnsInWave = 0;
         this.captureStats = { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 };
         this.captureHistory = [];
+        this.cornersVisited = new Set();
+        this.firstCaptureInWave = null; // Para checar se foi a Rainha
+        this.capturesThisWave = 0;
     }
 
     create() {
@@ -376,8 +402,18 @@ class GameScene extends Phaser.Scene {
             let gy = Math.floor((pointer.y - UI) / TILE);
             if (gy >= 0 && gy < BOARD && gx >= 0 && gx < BOARD) {
                 if (validMove(this.queenPos.x, this.queenPos.y, gx, gy) && pathClear(this.queenPos.x, this.queenPos.y, gx, gy, this)) {
+                    const corners = [[0,0], [7,0], [0,7], [7,7]];
+                    corners.forEach(([cx, cy], i) => {
+                        if (gx === cx && gy === cy) this.cornersVisited.add(i);
+                    });
+                    if (this.cornersVisited.size === 4) {
+                        if(!globalState.achievements.includes('turist')) globalState.achievements.push('turist');
+                    }
+                    
                     this.enemies = this.enemies.filter(e => {
                         if (e.x === gx && e.y === gy) { 
+                            if (this.capturesThisWave === 0) this.firstCaptureInWave = e.type;
+                            this.capturesThisWave++;
                             recordCapture(e.sprite.texture.key, this);
                             e.sprite.destroy(); 
                             return false; 
@@ -619,29 +655,28 @@ function checkCapture(e, scene) {
 
 function gameOver(enemy, scene) {
     scene.isGameOver = true;
-    
-    // Salva recordes e estatísticas acumuladas
     globalState.totalGames++;
     globalState.totalWaves += scene.waveLevel;
-    globalState.totalTurns += scene.turnCount;
-    
+    globalState.totalTurns += scene.turnCount;    
     if (scene.waveLevel > globalState.highScore) globalState.highScore = scene.waveLevel;
-
-    // Soma capturas desta partida às totais
     Object.keys(scene.captureStats).forEach(key => {
         globalState.totalCaptures[key] += scene.captureStats[key];
     });
+    const totalCaptured = Object.values(globalState.totalCaptures).reduce((a, b) => a + b, 0);
 
     // VERIFICAÇÃO DE CONQUISTAS
-    if (enemy.type === 'knight' && !globalState.achievements.includes('death_knight')) {
-        globalState.achievements.push('death_knight');
-    }
-    if (globalState.totalCaptures['eQ'] >= 50 && !globalState.achievements.includes('queen_50')) {
-        globalState.achievements.push('queen_50');
-    }
-    if (globalState.difficulty === 'hardcore' && scene.waveLevel >= 10 && !globalState.achievements.includes('hard_10')) {
-        globalState.achievements.push('hard_10');
-    }
+    const ach = globalState.achievements;
+    const addAch = (id) => { if(!ach.includes(id)) ach.push(id); };
+    if (enemy.type === 'knight') addAch('death_knight');
+    if (enemy.type === 'pawn') addAch('pawn_death');
+    if (globalState.totalCaptures['eP'] >= 500) addAch('pawn_500');
+    if (globalState.totalCaptures['eT'] >= 70) addAch('tower_70');
+    if (globalState.totalCaptures['eB'] >= 60) addAch('bishop_60');
+    if (globalState.totalCaptures['eK'] >= 40) addAch('knight_40');
+    if (globalState.totalCaptures['eQ'] >= 50) addAch('queen_50');
+    if (totalCaptured >= 2000) addAch('genocide_2000');
+    if (globalState.difficulty === 'hardcore' && scene.waveLevel >= 50) addAch('hard_50');
+    if (scene.waveLevel >= 100) addAch('wave_100');
 
     saveAll(); // Persiste no LocalStorage
 
@@ -666,7 +701,19 @@ function saveAll() {
     localStorage.setItem('cs_diff', globalState.difficulty);
 }
 
-function nextWave(scene) { scene.waveLevel++; scene.turnsInWave = 0; spawnEnemy(scene); }
+function nextWave(scene) {
+    const ach = globalState.achievements;
+    const addAch = (id) => { if(!ach.includes(id)) ach.push(id); };
+    if (scene.turnsInWave < 3 && scene.turnsInWave > 0) addAch('speed_3');
+    if (scene.firstCaptureInWave === 'queen') addAch('efficiency_queen');
+    if (scene.turnsInWave === getTurnLimit(scene.waveLevel, globalState.difficulty)) addAch('time_master');
+    scene.waveLevel++; 
+    scene.turnsInWave = 0; 
+    scene.capturesThisWave = 0;
+    scene.firstCaptureInWave = null;
+    spawnEnemy(scene); 
+}
+
 function occ(x, y, scene) { return scene.enemies.some(e => e.x === x && e.y === y); }
 
 function pathClear(x1, y1, x2, y2, scene) {
