@@ -72,7 +72,9 @@ const lang = {
         ach_grand_n: "Grande Mestre", ach_grand_d: "Alcance a Onda 100",
         credits_btn: "CRÉDITOS", credits_title: "CRÉDITOS", dev_label: "DESENVOLVIMENTO",
         ai_label: "IA CO-AUTORA", ai_desc: "Gemini (Google)", design_label: "DESIGN & LÓGICA",
-        thanks: "OBRIGADO POR JOGAR!"
+        thanks: "OBRIGADO POR JOGAR!",
+        share_btn: "COMPARTILHAR", share_msg: "Sobrevivi até a onda", 
+        share_challenge: "Você consegue superar?", share_copied: "COPIADO!"
     },
     en: {
         title: "CHESS SURVIVAL", start: "START GAME", options: "OPTIONS", stats: "STATISTICS",
@@ -98,7 +100,9 @@ const lang = {
         ach_grand_n: "Grandmaster", ach_grand_d: "Reach Wave 100",
         credits_btn: "CREDITS", credits_title: "CREDITS", dev_label: "DEVELOPMENT",
         ai_label: "AI CO-AUTHOR", ai_desc: "Gemini (Google)", design_label: "DESIGN & LOGIC",
-        thanks: "THANKS FOR PLAYING!"
+        thanks: "THANKS FOR PLAYING!",
+        share_btn: "SHARE", share_msg: "I survived until wave", 
+        share_challenge: "Can you beat my score?", share_copied: "COPIED!"
     },
     es: {
         title: "CHESS SURVIVAL", start: "INICIAR JUEGO", options: "AJUSTES", stats: "ESTADÍSTICAS",
@@ -124,7 +128,9 @@ const lang = {
         ach_grand_n: "Gran Maestro", ach_grand_d: "Llega a la Oleada 100",
         credits_btn: "CRÉDITOS", credits_title: "CRÉDITOS", dev_label: "DESARROLLO",
         ai_label: "IA COAUTORA", ai_desc: "Gemini (Google)", design_label: "DISEÑO Y LÓGICA",
-        thanks: "¡GRACIAS POR JUGAR!"
+        thanks: "¡GRACIAS POR JUGAR!",
+        share_btn: "COMPARTIR", share_msg: "Sobreviví hasta la oleada",
+        share_challenge: "¿Puedes superarlo?", share_copied: "¡COPIADO!"
     }
 };
 
@@ -143,32 +149,26 @@ class MenuScene extends Phaser.Scene {
     }
     create() {
         const cx = this.cameras.main.width / 2;
-
-        // Título com um pouco mais de presença
         this.add.text(cx, 120, t('title'), { 
             fontSize: '48px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace',
             shadow: { blur: 10, color: '#000', fill: true } 
         }).setOrigin(0.5);
-
-        // BOTÃO JOGAR - Destaque Total
+        
         const playStyle = { fontSize: '32px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' };
         let btnPlay = this.add.text(cx, 250, t('start'), playStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
 
-        // Agrupamento das Opções Secundárias (mais próximas e menores)
         const optStyle = { fontSize: '18px', fill: '#ccc', fontFamily: 'monospace' };
         let btnOpt = this.add.text(cx, 350, t('options'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
         let btnStats = this.add.text(cx, 390, t('stats'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
         let btnAch = this.add.text(cx, 430, t('ach_title'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
         let btnCredits = this.add.text(cx, 470, t('credits_btn'), optStyle).setOrigin(0.5).setInteractive({ useHandCursor: true });
 
-        // Efeitos de Hover (para manter o feedback visual)
         [btnPlay, btnOpt, btnStats, btnAch, btnCredits].forEach(btn => {
             const originalColor = btn.style.color;
             btn.on('pointerover', () => btn.setStyle({ fill: '#fff' }));
             btn.on('pointerout', () => btn.setStyle({ fill: originalColor }));
         });
 
-        // Eventos de clique
         btnPlay.on('pointerdown', () => this.scene.start('GameScene'));
         btnOpt.on('pointerdown', () => this.scene.start('OptionsScene'));
         btnStats.on('pointerdown', () => this.scene.start('StatsScene'));
@@ -189,7 +189,6 @@ class OptionsScene extends Phaser.Scene {
 
         this.add.text(cx, 60, t('options'), { fontSize: '30px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
 
-        // Idioma
         this.add.text(cx, 130, t('lang_label'), { fontSize: '14px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5);
         ['pt', 'en', 'es'].forEach((l, i) => {
             let b = this.add.text(cx + (i - 1) * 80, 160, l.toUpperCase(), style).setOrigin(0.5).setInteractive({useHandCursor:true});
@@ -197,7 +196,6 @@ class OptionsScene extends Phaser.Scene {
             b.on('pointerdown', () => { globalState.language = l; saveAll(); this.scene.restart(); });
         });
 
-        // Dificuldade
         this.add.text(cx, 240, t('diff_label'), { fontSize: '14px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5);
         ['casual', 'normal', 'hardcore'].forEach((d, i) => {
             let b = this.add.text(cx, 280 + (i * 35), d.toUpperCase(), style).setOrigin(0.5).setInteractive({useHandCursor:true});
@@ -220,12 +218,10 @@ class StatsScene extends Phaser.Scene {
         const cx = this.cameras.main.width / 2;
         const style = { fontSize: '16px', fill: '#fff', fontFamily: 'monospace' };
         
-        // Título Principal
         this.add.text(cx, 50, t('stats'), { 
             fontSize: '32px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' 
         }).setOrigin(0.5);
         
-        // --- BLOCO DE DADOS GERAIS ---
         let yStats = 130;
         const generalData = [
             { label: t('total_games'), value: globalState.totalGames },
@@ -241,24 +237,18 @@ class StatsScene extends Phaser.Scene {
             }).setOrigin(0.5);
         });
 
-        // --- FAIXA HORIZONTAL DE PEÇAS ---
         const pieceY = 340;
         this.add.text(cx, pieceY - 70, "--- " + t('total') + " ---", { 
             fontSize: '14px', fill: '#aaa', fontFamily: 'monospace' 
         }).setOrigin(0.5);
 
         const pieceKeys = ['eP', 'eT', 'eK', 'eB', 'eQ'];
-        // Calculamos o espaçamento: 70 pixels entre cada ícone
         const spacing = 75;
         const startX = cx - ((pieceKeys.length - 1) * spacing) / 2;
 
         pieceKeys.forEach((key, i) => {
             let x = startX + (i * spacing);
-
-            // Ícone da Peça
             this.add.sprite(x, pieceY, key).setScale(0.6);
-
-            // Contador em baixo
             this.add.text(x, pieceY + 40, globalState.totalCaptures[key], {
                 fontSize: '18px',
                 fill: '#ffcc00',
@@ -267,7 +257,6 @@ class StatsScene extends Phaser.Scene {
             }).setOrigin(0.5);
         });
 
-        // --- BOTÃO VOLTAR ---
         let back = this.add.text(cx, 520, t('back'), { 
             fontSize: '20px', fill: '#fff', fontFamily: 'monospace' 
         }).setOrigin(0.5).setInteractive({ useHandCursor: true });
@@ -292,7 +281,7 @@ class AchievementsScene extends Phaser.Scene {
             fontSize: '28px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' 
         }).setOrigin(0.5);
 
-        const maskRect = this.add.graphics().fillRect(cx - 250, 80, 500, 380); // Área visível
+        const maskRect = this.add.graphics().fillRect(cx - 250, 80, 500, 380);
         const container = this.add.container(0, 0);
         container.setMask(maskRect.createGeometryMask());
 
@@ -314,28 +303,42 @@ class AchievementsScene extends Phaser.Scene {
         ];
 
         achList.forEach((ach, i) => {
-            const y = 110 + (i * 65);
+            const relativeY = i * 65; 
             const isUnlocked = gs.achievements.includes(ach.id);
-            let bg = this.add.rectangle(cx, y, 460, 55, 0xffffff, isUnlocked ? 0.1 : 0.03).setOrigin(0.5);
-            let img = this.add.sprite(cx - 200, y, ach.icon).setScale(isUnlocked ? 0.6 : 0.4).setAlpha(isUnlocked ? 1 : 0.2);
+            
+            let bg = this.add.rectangle(0, relativeY, 460, 55, 0xffffff, isUnlocked ? 0.1 : 0.03).setOrigin(0.5);
+            
+            let img = this.add.sprite(-200, relativeY, ach.icon).setScale(isUnlocked ? 0.6 : 0.4).setAlpha(isUnlocked ? 1 : 0.2);
             if (isUnlocked && (ach.id.includes('queen') || ach.id.includes('hard'))) img.setTint(0xffcc00);
-            let name = this.add.text(cx - 160, y - 12, isUnlocked ? t(ach.n) : t('locked'), {
+            
+            let name = this.add.text(-160, relativeY - 12, isUnlocked ? t(ach.n) : t('locked'), {
                 fontSize: '16px', fill: isUnlocked ? '#ffcc00' : '#666', fontStyle: 'bold', fontFamily: 'monospace'
             });
-            let desc = this.add.text(cx - 160, y + 8, t(ach.d), {
+            
+            let desc = this.add.text(-160, relativeY + 8, t(ach.d), {
                 fontSize: '11px', fill: isUnlocked ? '#ccc' : '#444', fontFamily: 'monospace'
             });
+
             if (isUnlocked) {
-                this.add.text(cx + 200, y, "✔", { fill: '#00ff00', fontSize: '20px' }).setOrigin(0.5);
+                let check = this.add.text(200, relativeY, "✔", { 
+                    fill: '#00ff00', 
+                    fontSize: '20px' 
+                }).setOrigin(0.5);
+                container.add(check);
             }
+
             container.add([bg, img, name, desc]);
         });
-        const minScroll = -(achList.length * 65 - 350);
-        const maxScroll = 0;
+        const startY = 130; 
+        container.setPosition(cx, startY);
+        const totalHeight = achList.length * 65;
+        const minScroll = startY - (totalHeight - 320);
+        const maxScroll = startY;
 
         this.input.on('wheel', (pointer, gameObjects, deltaX, deltaY, deltaZ) => {
             container.y = Phaser.Math.Clamp(container.y - deltaY, minScroll, maxScroll);
         });
+
         let isDragging = false;
         this.input.on('pointerdown', () => isDragging = true);
         this.input.on('pointerup', () => isDragging = false);
@@ -401,11 +404,11 @@ class CreditsScene extends Phaser.Scene {
 class GameOverScene extends Phaser.Scene {
     constructor() { super('GameOverScene'); }
     init(data) { this.finalWave = data.wave || 0; this.stats = data.stats || {}; }
-    create() {
+    create(data) {
         const cx = this.cameras.main.width / 2;
         const cy = this.cameras.main.height / 2;
         this.add.rectangle(0, 0, this.cameras.main.width, this.cameras.main.height, 0x000000, 0.7).setOrigin(0);
-        this.add.rectangle(cx, cy, 320, 420, 0x222222, 0.9).setStrokeStyle(2, 0xff0000);
+        this.add.rectangle(cx, cy, 320, 500, 0x222222, 0.9).setStrokeStyle(2, 0xff0000);
 
         this.add.text(cx, cy - 160, t('game_over'), { fontSize: '40px', fill: '#ff0000', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
         this.add.text(cx, cy - 110, `${t('survived')}: ${this.finalWave}`, { fontSize: '18px', fill: '#fff', fontFamily: 'monospace' }).setOrigin(0.5);
@@ -422,6 +425,23 @@ class GameOverScene extends Phaser.Scene {
 
         let menuBtn = this.add.text(cx, cy + 190, t('menu'), { fontSize: '14px', fill: '#ffffff', fontFamily: 'monospace' }).setOrigin(0.5).setAlpha(0.6).setInteractive({ useHandCursor: true });
         menuBtn.on('pointerdown', () => { this.scene.stop('GameScene'); this.scene.start('MenuScene'); });
+
+        let btnShare = this.add.text(cx, cy + 230, t('share_btn'), { 
+            fontSize: '18px', fill: '#00ccff', fontFamily: 'monospace', fontStyle: 'bold' 
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+        btnShare.on('pointerdown', () => {
+            const diffLabel = t(this.difficulty || globalState.difficulty);
+            const url = 'https://svlucas.itch.io/chess-survival';            
+            const text = `♟️ CHESS SURVIVAL\n` +
+                        `${this.finalWave} ${t('wave')}s survived • ${diffLabel}\n` +
+                        `${t('share_challenge')}\n` +
+                        `👉 ${url}`;
+            window.openShareModal(this, text);
+        });
+
+        btnShare.on('pointerover', () => btnShare.setStyle({ fill: '#fff' }));
+        btnShare.on('pointerout', () => btnShare.setStyle({ fill: '#00ccff' }));
     }
 }
 
@@ -441,19 +461,17 @@ class GameScene extends Phaser.Scene {
         this.captureStats = { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 };
         this.captureHistory = [];
         this.cornersVisited = new Set();
-        this.firstCaptureInWave = null; // Para checar se foi a Rainha
+        this.firstCaptureInWave = null;
         this.capturesThisWave = 0;
     }
 
     create() {
-        // Tabuleiro
         for (let y = 0; y < BOARD; y++) {
             for (let x = 0; x < BOARD; x++) {
                 let color = (x + y) % 2 === 0 ? 0xd1d1d1 : 0x8b4513;
                 this.add.rectangle(x * TILE + TILE/2, y * TILE + TILE/2 + UI, TILE, TILE, color);
             }
         }
-        // Borda Marrom
         this.add.graphics().lineStyle(6, 0x4b250a).strokeRect(0, UI, TILE * BOARD, TILE * BOARD);
 
         this.queen = this.add.sprite(getX(this.queenPos.x), getY(this.queenPos.y), 'pQ').setDepth(5);
@@ -501,6 +519,54 @@ class GameScene extends Phaser.Scene {
             }
         });
     }
+}
+
+// ============================================================
+// src/utils/share.js
+// ============================================================
+window.openShareModal = function(scene, text) {
+    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (navigator.share && isMobile) {
+        navigator.share({ title: 'Chess Survival', text: text }).catch(() => {});
+        return;
+    }
+    createInGameShareModal(scene, text);
+};
+
+function createInGameShareModal(scene, text) {
+    const cx = scene.cameras.main.width / 2;
+    const cy = scene.cameras.main.height / 2;
+    const encodedText = encodeURIComponent(text);
+    const modalBg = scene.add.rectangle(cx, cy, 280, 200, 0x000000, 0.95).setStrokeStyle(2, 0x00ccff).setDepth(1000);
+    const title = scene.add.text(cx, cy - 70, t('share_btn'), { fontSize: '16px', fill: '#00ccff', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1001);
+    const platforms = [
+        { name: 'WhatsApp', url: `https://api.whatsapp.com/send?text=${encodedText}`, color: '#25D366' },
+        { name: 'X / Twitter', url: `https://twitter.com/intent/tweet?text=${encodedText}`, color: '#ffffff' },
+        { name: t('share_copied'), url: 'copy', color: '#ffcc00' }
+    ];
+    const buttons = platforms.map((p, i) => {
+        let btn = scene.add.text(cx, cy - 20 + (i * 40), p.name, { 
+            fontSize: '18px', fill: p.color, fontFamily: 'monospace', fontStyle: 'bold' 
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true }).setDepth(1001);
+
+        btn.on('pointerdown', () => {
+            if (p.url === 'copy') {
+                navigator.clipboard.writeText(text);
+                btn.setText("✔");
+                scene.time.delayedCall(1000, () => {
+                    modalBg.destroy();
+                    buttons.forEach(b => b.destroy());
+                    title.destroy();
+                });
+            } else {
+                window.open(p.url, '_blank');
+                modalBg.destroy();
+                buttons.forEach(b => b.destroy());
+                title.destroy();
+            }
+        });
+        return btn;
+    });
 }
 
 // ============================================================
@@ -565,18 +631,11 @@ function recordCapture(key, scene) {
 
 function spawnEnemy(scene) {
     const diff = globalState.difficulty;
-    
-    // Define a agressividade baseada na dificuldade
-    // Casual: Especial a cada 5 ondas. Normal: cada 4. Hardcore: cada 3.
     let specialInterval = (diff === 'casual') ? 5 : (diff === 'normal' ? 4 : 3);
-    
-    // Offset de onda: No Hardcore, o jogo "acha" que você está 5 ondas a frente para o cálculo de quantidade
     let waveOffset = (diff === 'casual') ? 0 : (diff === 'normal' ? 5 : 12);
     let effectiveWave = scene.waveLevel + waveOffset;
 
     let isSpecial = (scene.waveLevel % specialInterval === 0);
-    
-    // Cálculo de quantidade baseado na onda efetiva
     let count = 1;
     if (!isSpecial) {
         count = (effectiveWave <= 15) ? 1 : (effectiveWave <= 30 ? 2 : 3);
@@ -593,7 +652,6 @@ function spawnEnemy(scene) {
             let type = 'pawn', tex = 'eP';
             
             if (isSpecial) {
-                // No Hardcore, a chance de vir uma Rainha Inimiga em ondas especiais aumenta
                 let pool = [{t:'tower', k:'eT'}, {t:'knight', k:'eK'}, {t:'bishop', k:'eB'}];
                 if (effectiveWave > 20) pool.push({t:'queen', k:'eQ'});
                 
@@ -732,7 +790,6 @@ function gameOver(enemy, scene) {
     });
     const totalCaptured = Object.values(globalState.totalCaptures).reduce((a, b) => a + b, 0);
 
-    // VERIFICAÇÃO DE CONQUISTAS
     const ach = globalState.achievements;
     const addAch = (id) => { if(!ach.includes(id)) ach.push(id); };
     if (enemy.type === 'knight') addAch('death_knight');
@@ -746,15 +803,18 @@ function gameOver(enemy, scene) {
     if (globalState.difficulty === 'hardcore' && scene.waveLevel >= 50) addAch('hard_50');
     if (scene.waveLevel >= 100) addAch('wave_100');
 
-    saveAll(); // Persiste no LocalStorage
-
-    // Destaque visual do inimigo (seu código anterior)
+    saveAll();
+    
     enemy.sprite.setTint(0xffcc00).setDepth(100);
     scene.tweens.add({ targets: enemy.sprite, scale: 1.2, duration: 400, yoyo: true, repeat: -1 });
 
-    scene.time.delayedCall(500, () => {
+    scene.time.delayedCall(800, () => {
         scene.scene.pause();
-        scene.scene.launch('GameOverScene', { wave: scene.waveLevel, stats: scene.captureStats });
+        scene.scene.launch('GameOverScene', { 
+            wave: scene.waveLevel, 
+            stats: scene.captureStats,
+            difficulty: globalState.difficulty 
+        });
     });
 }
 
@@ -806,7 +866,7 @@ function getTurnLimit(wave, difficulty) {
             base = 6; 
             decayRate = 2;
             break;
-        default: // normal
+        default:
             base = 9; 
             decayRate = 3;
             break;
