@@ -16,893 +16,930 @@
     along with this program. If not, see <https://www.gnu.org/licenses/>.
 -->
 <html lang="pt-br">
+
 <head>
     <meta charset="UTF-8">
     <title>Chess Survival - svlucas</title>
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser-arcade-physics.min.js"></script>
     <style>
-        body { margin: 0; background: #1a1a1a; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-        canvas { border: 4px solid #4b250a; }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        canvas {
+            border: 4px solid #4b250a;
+            margin: auto !important;
+            display: block;
+        }
     </style>
 </head>
+
 <body>
-<script>
-// ============================================================
-// src/config/constants.js
-// ============================================================
-const TILE = 60;
-const BOARD = 8;
-const UI = 60;
-const SCALE = 4;
-const SIDEBAR_W = 110;
+    <script>
+        // ============================================================
+        // src/config/constants.js
+        // ============================================================
+        const TILE = 60;
+        const BOARD = 8;
+        const UI = 60;
+        const SCALE = 4;
+        const SIDEBAR_W = 110;
 
-// ============================================================
-// src/config/gamestate.js
-// Estado persistente entre partidas
-// ============================================================
-let globalState = {
-    highScore: parseInt(localStorage.getItem('cs_highScore')) || 0,
-    totalGames: parseInt(localStorage.getItem('cs_totalGames')) || 0,
-    totalWaves: parseInt(localStorage.getItem('cs_totalWaves')) || 0,
-    totalTurns: parseInt(localStorage.getItem('cs_totalTurns')) || 0,
-    totalCaptures: JSON.parse(localStorage.getItem('cs_captures')) || { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 },
-    achievements: JSON.parse(localStorage.getItem('cs_ach')) || [],
-    language: localStorage.getItem('cs_lang') || 'en',
-    difficulty: localStorage.getItem('cs_diff') || 'normal'
-};
+        // ============================================================
+        // src/config/gamestate.js
+        // Estado persistente entre partidas
+        // ============================================================
+        let globalState = {
+            highScore: parseInt(localStorage.getItem('cs_highScore')) || 0,
+            totalGames: parseInt(localStorage.getItem('cs_totalGames')) || 0,
+            totalWaves: parseInt(localStorage.getItem('cs_totalWaves')) || 0,
+            totalTurns: parseInt(localStorage.getItem('cs_totalTurns')) || 0,
+            totalCaptures: JSON.parse(localStorage.getItem('cs_captures')) || { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 },
+            achievements: JSON.parse(localStorage.getItem('cs_ach')) || [],
+            language: localStorage.getItem('cs_lang') || 'en',
+            difficulty: localStorage.getItem('cs_diff') || 'normal'
+        };
 
-// ============================================================
-// src/assets/matrices.js
-// ============================================================
-const mQueen = [[0,0,0,0,1,0,0,1,0,0,0,0],[0,1,0,1,1,1,1,1,1,0,1,0],[1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,2,2,1,1,2,2,1,1,0],[0,0,1,3,1,1,1,1,3,1,0,0], [0,0,0,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,1,1,2,2,2,2,2,2,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1]];
-const mKnight = [[0,0,0,0,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,0,0,0,0,0],[0,0,0,1,1,1,1,1,0,0,0,0],[0,0,1,1,1,3,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,0,0,0,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0],[0,0,0,0,0,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1]];
-const mPawn = [[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,3,1,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,1,1,2,2,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,0]];
-const mTower = [[1,1,0,1,1,0,1,1,0,1,1,0],[1,1,0,1,1,0,1,1,0,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,2,2,2,2,2,1,1,1,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,3,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,2,2,2,2,2,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,0]];
-const mBishop = [[0,0,0,0,0,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,0,0,0,0,0],[0,0,0,1,1,0,1,1,0,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,3,1,1,1,3,1,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,0,0,0,0],[0,0,0,0,1,1,1,0,0,0,0,0],[0,0,0,1,1,1,1,1,0,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,1,1,1,1,0]];
+        // ============================================================
+        // src/assets/matrices.js
+        // ============================================================
+        const mQueen = [[0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0], [0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 0], [0, 0, 1, 3, 1, 1, 1, 1, 3, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]];
+        const mKnight = [[0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 1, 1, 1, 3, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]];
+        const mPawn = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 3, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 2, 2, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]];
+        const mTower = [[1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0], [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 3, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 2, 2, 2, 2, 2, 1, 0, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]];
+        const mBishop = [[0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 3, 1, 1, 1, 3, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]];
 
-// ============================================================
-// SISTEMA DE INTERNACIONALIZAÇÃO (i18n)
-// ============================================================
-const lang = {
-    pt: {
-        title: "CHESS SURVIVAL", start: "INICIAR JOGO", options: "OPÇÕES", stats: "ESTATÍSTICAS",
-        back: "VOLTAR", lang_label: "IDIOMA", diff_label: "DIFICULDADE", wave: "ONDA",
-        total_turns: "TURNO TOTAL", next_wave: "PRÓXIMA ONDA EM", turns: "TURNOS",
-        last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIM DE JOGO",
-        survived: "SOBREVIVEU ATÉ A ONDA", report: "RELATÓRIO DE ABATES:", retry: "OUTRA VEZ",
-        menu: "MENU PRINCIPAL", best: "MELHOR ONDA", total_games: "PARTIDAS", total_waves: "ONDAS TOTAIS",
-        ach_title: "CONQUISTAS", locked: "BLOQUEADO",
-        ach_pawn_500_n: "Revolta Camponesa", ach_pawn_500_d: "Capture 500 Peões no total",
-        ach_tower_70_n: "Queda da Bastilha", ach_tower_70_d: "Capture 70 Torres no total",
-        ach_bishop_60_n: "Inquisição Terminada", ach_bishop_60_d: "Capture 60 Bispos no total",
-        ach_knight_40_n: "Domador de Feras", ach_knight_40_d: "Capture 40 Cavalos no total",
-        ach_queen_50_n: "Usurpador de Tronos", ach_queen_50_d: "Capture 50 Rainhas no total",
-        ach_death_k_n: "Cavalo de Troia", ach_death_k_d: "Seja capturado por um Cavalo",
-        ach_pawn_death_n: "Dignidade Zero", ach_pawn_death_d: "Seja capturado por um Peão",
-        ach_hard_10_n: "Veterano Hardcore", ach_hard_10_d: "Chegue à Onda 50 no Hardcore",
-        ach_speed_3_n: "Xeque-Mate Veloz", ach_speed_3_d: "Limpe uma onda em menos de 3 turnos",
-        ach_efficiency_n: "Eficiência Real", ach_efficiency_d: "Capture a Rainha primeiro na onda",
-        ach_time_n: "Mestre do Tempo", ach_time_d: "Vença no último turno da onda",
-        ach_turist_n: "Turista", ach_turist_d: "Visite os 4 cantos em uma partida",
-        ach_genocide_n: "Genocídio de Madeira", ach_genocide_d: "Capture 2.000 peças no total",
-        ach_grand_n: "Grande Mestre", ach_grand_d: "Alcance a Onda 100",
-        credits_btn: "CRÉDITOS", credits_title: "CRÉDITOS", dev_label: "DESENVOLVIMENTO",
-        ai_label: "IA CO-AUTORA", ai_desc: "Gemini (Google)", design_label: "DESIGN & LÓGICA",
-        thanks: "OBRIGADO POR JOGAR!",
-        share_btn: "COMPARTILHAR", share_msg: "Sobrevivi até a onda", 
-        share_challenge: "Você consegue superar?", share_copied: "COPIADO!"
-    },
-    en: {
-        title: "CHESS SURVIVAL", start: "START GAME", options: "OPTIONS", stats: "STATISTICS",
-        back: "BACK", lang_label: "LANGUAGE", diff_label: "DIFFICULTY", wave: "WAVE",
-        total_turns: "TOTAL TURNS", next_wave: "NEXT WAVE IN", turns: "TURNS",
-        last_captures: "LAST 5", total: "TOTAL", game_over: "GAME OVER",
-        survived: "SURVIVED UNTIL WAVE", report: "CAPTURE REPORT:", retry: "RETRY",
-        menu: "MAIN MENU", best: "BEST WAVE", total_games: "GAMES", total_waves: "TOTAL WAVES",
-        ach_title: "ACHIEVEMENTS", locked: "LOCKED",
-        ach_pawn_500_n: "Peasant Revolt", ach_pawn_500_d: "Capture 500 Pawns in total",
-        ach_tower_70_n: "Fall of the Bastille", ach_tower_70_d: "Capture 70 Rooks in total",
-        ach_bishop_60_n: "Inquisition Over", ach_bishop_60_d: "Capture 60 Bishops in total",
-        ach_knight_40_n: "Beast Tamer", ach_knight_40_d: "Capture 40 Knights in total",
-        ach_queen_50_n: "Usurper of Thrones", ach_queen_50_d: "Capture 50 Queens in total",
-        ach_death_k_n: "Trojan Horse", ach_death_k_d: "Be captured by a Knight",
-        ach_pawn_death_n: "Zero Dignity", ach_pawn_death_d: "Be captured by a Pawn",
-        ach_hard_10_n: "Hardcore Veteran", ach_hard_10_d: "Reach Wave 50 on Hardcore",
-        ach_speed_3_n: "Fast Checkmate", ach_speed_3_d: "Clear a wave in under 3 turns",
-        ach_efficiency_n: "Royal Efficiency", ach_efficiency_d: "Capture the Queen first in a wave",
-        ach_time_n: "Time Master", ach_time_d: "Win on the last turn of the wave",
-        ach_turist_n: "Tourist", ach_turist_d: "Visit all 4 corners in one game",
-        ach_genocide_n: "Wooden Genocide", ach_genocide_d: "Capture 2,000 pieces in total",
-        ach_grand_n: "Grandmaster", ach_grand_d: "Reach Wave 100",
-        credits_btn: "CREDITS", credits_title: "CREDITS", dev_label: "DEVELOPMENT",
-        ai_label: "AI CO-AUTHOR", ai_desc: "Gemini (Google)", design_label: "DESIGN & LOGIC",
-        thanks: "THANKS FOR PLAYING!",
-        share_btn: "SHARE", share_msg: "I survived until wave", 
-        share_challenge: "Can you beat my score?", share_copied: "COPIED!"
-    },
-    es: {
-        title: "CHESS SURVIVAL", start: "INICIAR JUEGO", options: "AJUSTES", stats: "ESTADÍSTICAS",
-        back: "VOLVER", lang_label: "IDIOMA", diff_label: "DIFICULTAD", wave: "OLEADA",
-        total_turns: "TURNO TOTAL", next_wave: "PRÓXIMA OLEADA EN", turns: "TURNOS",
-        last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIN DEL JUEGO",
-        survived: "SOBREVIVISTE HASTA LA OLEADA", report: "REPORTE DE CAPTURAS:", retry: "REINTENTAR",
-        menu: "MENÚ PRINCIPAL", best: "MEJOR OLEADA", total_games: "PARTIDAS", total_waves: "OLEADAS TOTALES",
-        ach_title: "LOGROS", locked: "BLOQUEADO",
-        ach_pawn_500_n: "Revuelta Campesina", ach_pawn_500_d: "Captura 500 Peones en total",
-        ach_tower_70_n: "Caída de la Bastilla", ach_tower_70_d: "Captura 70 Torres en total",
-        ach_bishop_60_n: "Inquisición Terminada", ach_bishop_60_d: "Captura 60 Alfiles en total",
-        ach_knight_40_n: "Domador de Bestias", ach_knight_40_d: "Captura 40 Caballos en total",
-        ach_queen_50_n: "Usurpador de Tronos", ach_queen_50_d: "Captura 50 Reinas en total",
-        ach_death_k_n: "Caballo de Troya", ach_death_k_d: "Sé capturado por un Caballo",
-        ach_pawn_death_n: "Dignidad Cero", ach_pawn_death_d: "Sé capturado por un Peón",
-        ach_hard_10_n: "Veterano Hardcore", ach_hard_10_d: "Llega a la Oleada 50 en Hardcore",
-        ach_speed_3_n: "Jaque Mate Veloz", ach_speed_3_d: "Limpia una oleada en menos de 3 turnos",
-        ach_efficiency_n: "Eficiencia Real", ach_efficiency_d: "Captura a la Reina primero en la oleada",
-        ach_time_n: "Maestro del Tiempo", ach_time_d: "Gana en el último turno de la oleada",
-        ach_turist_n: "Turista", ach_turist_d: "Visita las 4 esquinas en una partida",
-        ach_genocide_n: "Genocidio de Madera", ach_genocide_d: "Captura 2.000 piezas en total",
-        ach_grand_n: "Gran Maestro", ach_grand_d: "Llega a la Oleada 100",
-        credits_btn: "CRÉDITOS", credits_title: "CRÉDITOS", dev_label: "DESARROLLO",
-        ai_label: "IA COAUTORA", ai_desc: "Gemini (Google)", design_label: "DISEÑO Y LÓGICA",
-        thanks: "¡GRACIAS POR JUGAR!",
-        share_btn: "COMPARTIR", share_msg: "Sobreviví hasta la oleada",
-        share_challenge: "¿Puedes superarlo?", share_copied: "¡COPIADO!"
-    }
-};
+        // ============================================================
+        // SISTEMA DE INTERNACIONALIZAÇÃO (i18n)
+        // ============================================================
+        const lang = {
+            pt: {
+                title: "CHESS SURVIVAL", start: "INICIAR JOGO", options: "OPÇÕES", stats: "ESTATÍSTICAS",
+                back: "VOLTAR", lang_label: "IDIOMA", diff_label: "DIFICULDADE", wave: "ONDA",
+                total_turns: "TURNO TOTAL", next_wave: "PRÓXIMA ONDA EM", turns: "TURNOS",
+                last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIM DE JOGO",
+                survived: "SOBREVIVEU ATÉ A ONDA", report: "RELATÓRIO DE ABATES:", retry: "OUTRA VEZ",
+                menu: "MENU PRINCIPAL", best: "MELHOR ONDA", total_games: "PARTIDAS", total_waves: "ONDAS TOTAIS",
+                ach_title: "CONQUISTAS", locked: "BLOQUEADO",
+                ach_pawn_500_n: "Revolta Camponesa", ach_pawn_500_d: "Capture 500 Peões no total",
+                ach_tower_70_n: "Queda da Bastilha", ach_tower_70_d: "Capture 70 Torres no total",
+                ach_bishop_60_n: "Inquisição Terminada", ach_bishop_60_d: "Capture 60 Bispos no total",
+                ach_knight_40_n: "Domador de Feras", ach_knight_40_d: "Capture 40 Cavalos no total",
+                ach_queen_50_n: "Usurpador de Tronos", ach_queen_50_d: "Capture 50 Rainhas no total",
+                ach_death_k_n: "Cavalo de Troia", ach_death_k_d: "Seja capturado por um Cavalo",
+                ach_pawn_death_n: "Dignidade Zero", ach_pawn_death_d: "Seja capturado por um Peão",
+                ach_hard_10_n: "Veterano Hardcore", ach_hard_10_d: "Chegue à Onda 50 no Hardcore",
+                ach_speed_3_n: "Xeque-Mate Veloz", ach_speed_3_d: "Limpe uma onda em menos de 3 turnos",
+                ach_efficiency_n: "Eficiência Real", ach_efficiency_d: "Capture a Rainha primeiro na onda",
+                ach_time_n: "Mestre do Tempo", ach_time_d: "Vença no último turno da onda",
+                ach_turist_n: "Turista", ach_turist_d: "Visite os 4 cantos em uma partida",
+                ach_genocide_n: "Genocídio de Madeira", ach_genocide_d: "Capture 2.000 peças no total",
+                ach_grand_n: "Grande Mestre", ach_grand_d: "Alcance a Onda 100",
+                credits_btn: "CRÉDITOS", credits_title: "CRÉDITOS", dev_label: "DESENVOLVIMENTO",
+                ai_label: "IA CO-AUTORA", ai_desc: "Gemini (Google)", design_label: "DESIGN & LÓGICA",
+                thanks: "OBRIGADO POR JOGAR!",
+                share_btn: "COMPARTILHAR", share_msg: "Sobrevivi até a onda",
+                share_challenge: "Você consegue superar?", share_copied: "COPIADO!"
+            },
+            en: {
+                title: "CHESS SURVIVAL", start: "START GAME", options: "OPTIONS", stats: "STATISTICS",
+                back: "BACK", lang_label: "LANGUAGE", diff_label: "DIFFICULTY", wave: "WAVE",
+                total_turns: "TOTAL TURNS", next_wave: "NEXT WAVE IN", turns: "TURNS",
+                last_captures: "LAST 5", total: "TOTAL", game_over: "GAME OVER",
+                survived: "SURVIVED UNTIL WAVE", report: "CAPTURE REPORT:", retry: "RETRY",
+                menu: "MAIN MENU", best: "BEST WAVE", total_games: "GAMES", total_waves: "TOTAL WAVES",
+                ach_title: "ACHIEVEMENTS", locked: "LOCKED",
+                ach_pawn_500_n: "Peasant Revolt", ach_pawn_500_d: "Capture 500 Pawns in total",
+                ach_tower_70_n: "Fall of the Bastille", ach_tower_70_d: "Capture 70 Rooks in total",
+                ach_bishop_60_n: "Inquisition Over", ach_bishop_60_d: "Capture 60 Bishops in total",
+                ach_knight_40_n: "Beast Tamer", ach_knight_40_d: "Capture 40 Knights in total",
+                ach_queen_50_n: "Usurper of Thrones", ach_queen_50_d: "Capture 50 Queens in total",
+                ach_death_k_n: "Trojan Horse", ach_death_k_d: "Be captured by a Knight",
+                ach_pawn_death_n: "Zero Dignity", ach_pawn_death_d: "Be captured by a Pawn",
+                ach_hard_10_n: "Hardcore Veteran", ach_hard_10_d: "Reach Wave 50 on Hardcore",
+                ach_speed_3_n: "Fast Checkmate", ach_speed_3_d: "Clear a wave in under 3 turns",
+                ach_efficiency_n: "Royal Efficiency", ach_efficiency_d: "Capture the Queen first in a wave",
+                ach_time_n: "Time Master", ach_time_d: "Win on the last turn of the wave",
+                ach_turist_n: "Tourist", ach_turist_d: "Visit all 4 corners in one game",
+                ach_genocide_n: "Wooden Genocide", ach_genocide_d: "Capture 2,000 pieces in total",
+                ach_grand_n: "Grandmaster", ach_grand_d: "Reach Wave 100",
+                credits_btn: "CREDITS", credits_title: "CREDITS", dev_label: "DEVELOPMENT",
+                ai_label: "AI CO-AUTHOR", ai_desc: "Gemini (Google)", design_label: "DESIGN & LOGIC",
+                thanks: "THANKS FOR PLAYING!",
+                share_btn: "SHARE", share_msg: "I survived until wave",
+                share_challenge: "Can you beat my score?", share_copied: "COPIED!"
+            },
+            es: {
+                title: "CHESS SURVIVAL", start: "INICIAR JUEGO", options: "AJUSTES", stats: "ESTADÍSTICAS",
+                back: "VOLVER", lang_label: "IDIOMA", diff_label: "DIFICULTAD", wave: "OLEADA",
+                total_turns: "TURNO TOTAL", next_wave: "PRÓXIMA OLEADA EN", turns: "TURNOS",
+                last_captures: "ÚLTIMAS 5", total: "TOTAL", game_over: "FIN DEL JUEGO",
+                survived: "SOBREVIVISTE HASTA LA OLEADA", report: "REPORTE DE CAPTURAS:", retry: "REINTENTAR",
+                menu: "MENÚ PRINCIPAL", best: "MEJOR OLEADA", total_games: "PARTIDAS", total_waves: "OLEADAS TOTALES",
+                ach_title: "LOGROS", locked: "BLOQUEADO",
+                ach_pawn_500_n: "Revuelta Campesina", ach_pawn_500_d: "Captura 500 Peones en total",
+                ach_tower_70_n: "Caída de la Bastilla", ach_tower_70_d: "Captura 70 Torres en total",
+                ach_bishop_60_n: "Inquisición Terminada", ach_bishop_60_d: "Captura 60 Alfiles en total",
+                ach_knight_40_n: "Domador de Bestias", ach_knight_40_d: "Captura 40 Caballos en total",
+                ach_queen_50_n: "Usurpador de Tronos", ach_queen_50_d: "Captura 50 Reinas en total",
+                ach_death_k_n: "Caballo de Troya", ach_death_k_d: "Sé capturado por un Caballo",
+                ach_pawn_death_n: "Dignidad Cero", ach_pawn_death_d: "Sé capturado por un Peón",
+                ach_hard_10_n: "Veterano Hardcore", ach_hard_10_d: "Llega a la Oleada 50 en Hardcore",
+                ach_speed_3_n: "Jaque Mate Veloz", ach_speed_3_d: "Limpia una oleada en menos de 3 turnos",
+                ach_efficiency_n: "Eficiencia Real", ach_efficiency_d: "Captura a la Reina primero en la oleada",
+                ach_time_n: "Maestro del Tiempo", ach_time_d: "Gana en el último turno de la oleada",
+                ach_turist_n: "Turista", ach_turist_d: "Visita las 4 esquinas en una partida",
+                ach_genocide_n: "Genocidio de Madera", ach_genocide_d: "Captura 2.000 piezas en total",
+                ach_grand_n: "Gran Maestro", ach_grand_d: "Llega a la Oleada 100",
+                credits_btn: "CRÉDITOS", credits_title: "CRÉDITOS", dev_label: "DESARROLLO",
+                ai_label: "IA COAUTORA", ai_desc: "Gemini (Google)", design_label: "DISEÑO Y LÓGICA",
+                thanks: "¡GRACIAS POR JUGAR!",
+                share_btn: "COMPARTIR", share_msg: "Sobreviví hasta la oleada",
+                share_challenge: "¿Puedes superarlo?", share_copied: "¡COPIADO!"
+            }
+        };
 
-// ============================================================
-// src/scenes/MenuScene.js
-// ============================================================
-class MenuScene extends Phaser.Scene {
-    constructor() { super('MenuScene'); }
-    preload() {
-        drawTex(this, 'pQ', mQueen, SCALE);
-        drawTex(this, 'eP', mPawn, SCALE);
-        drawTex(this, 'eT', mTower, SCALE);
-        drawTex(this, 'eK', mKnight, SCALE);
-        drawTex(this, 'eB', mBishop, SCALE);
-        drawTex(this, 'eQ', mQueen, SCALE, true);
-    }
-    create() {
-        const cx = this.cameras.main.width / 2;
-        this.add.text(cx, 120, t('title'), { 
-            fontSize: '48px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace',
-            shadow: { blur: 10, color: '#000', fill: true } 
-        }).setOrigin(0.5);
-        
-        const playStyle = { fontSize: '32px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' };
-        let btnPlay = this.add.text(cx, 250, t('start'), playStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
-
-        const optStyle = { fontSize: '18px', fill: '#ccc', fontFamily: 'monospace' };
-        let btnOpt = this.add.text(cx, 350, t('options'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
-        let btnStats = this.add.text(cx, 390, t('stats'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
-        let btnAch = this.add.text(cx, 430, t('ach_title'), optStyle).setOrigin(0.5).setInteractive({useHandCursor:true});
-        let btnCredits = this.add.text(cx, 470, t('credits_btn'), optStyle).setOrigin(0.5).setInteractive({ useHandCursor: true });
-
-        [btnPlay, btnOpt, btnStats, btnAch, btnCredits].forEach(btn => {
-            const originalColor = btn.style.color;
-            btn.on('pointerover', () => btn.setStyle({ fill: '#fff' }));
-            btn.on('pointerout', () => btn.setStyle({ fill: originalColor }));
-        });
-
-        btnPlay.on('pointerdown', () => this.scene.start('GameScene'));
-        btnOpt.on('pointerdown', () => this.scene.start('OptionsScene'));
-        btnStats.on('pointerdown', () => this.scene.start('StatsScene'));
-        btnAch.on('pointerdown', () => this.scene.start('AchievementsScene'));
-        btnCredits.on('pointerdown', () => this.scene.start('CreditsScene'));
-    }
-}
-
-// ============================================================
-// src/scenes/OptionsScene.js
-// ============================================================
-class OptionsScene extends Phaser.Scene {
-    constructor() { super('OptionsScene'); }
-    create() {
-        const cx = this.cameras.main.width / 2;
-        const style = { fontSize: '18px', fill: '#fff', fontFamily: 'monospace' };
-        const active = { fill: '#ffcc00', fontStyle: 'bold' };
-
-        this.add.text(cx, 60, t('options'), { fontSize: '30px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
-
-        this.add.text(cx, 130, t('lang_label'), { fontSize: '14px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5);
-        ['pt', 'en', 'es'].forEach((l, i) => {
-            let b = this.add.text(cx + (i - 1) * 80, 160, l.toUpperCase(), style).setOrigin(0.5).setInteractive({useHandCursor:true});
-            if(globalState.language === l) b.setStyle(active);
-            b.on('pointerdown', () => { globalState.language = l; saveAll(); this.scene.restart(); });
-        });
-
-        this.add.text(cx, 240, t('diff_label'), { fontSize: '14px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5);
-        ['casual', 'normal', 'hardcore'].forEach((d, i) => {
-            let b = this.add.text(cx, 280 + (i * 35), d.toUpperCase(), style).setOrigin(0.5).setInteractive({useHandCursor:true});
-            if(globalState.difficulty === d) b.setStyle(active);
-            b.on('pointerdown', () => { globalState.difficulty = d; saveAll(); this.scene.restart(); });
-        });
-
-        let back = this.add.text(cx, 500, t('back'), style).setOrigin(0.5).setInteractive({useHandCursor:true});
-        back.on('pointerdown', () => this.scene.start('MenuScene'));
-    }
-}
-
-// ============================================================
-// src/scenes/StatsScene.js
-// ============================================================
-class StatsScene extends Phaser.Scene {
-    constructor() { super('StatsScene'); }
-
-    create() {
-        const cx = this.cameras.main.width / 2;
-        const style = { fontSize: '16px', fill: '#fff', fontFamily: 'monospace' };
-        
-        this.add.text(cx, 50, t('stats'), { 
-            fontSize: '32px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' 
-        }).setOrigin(0.5);
-        
-        let yStats = 130;
-        const generalData = [
-            { label: t('total_games'), value: globalState.totalGames },
-            { label: t('total_waves'), value: globalState.totalWaves },
-            { label: t('total_turns'), value: globalState.totalTurns },
-            { label: t('best'), value: globalState.highScore, color: '#ffcc00' }
-        ];
-
-        generalData.forEach((item, i) => {
-            this.add.text(cx, yStats + (i * 30), `${item.label}: ${item.value}`, {
-                ...style,
-                fill: item.color || '#fff'
-            }).setOrigin(0.5);
-        });
-
-        const pieceY = 340;
-        this.add.text(cx, pieceY - 70, "--- " + t('total') + " ---", { 
-            fontSize: '14px', fill: '#aaa', fontFamily: 'monospace' 
-        }).setOrigin(0.5);
-
-        const pieceKeys = ['eP', 'eT', 'eK', 'eB', 'eQ'];
-        const spacing = 75;
-        const startX = cx - ((pieceKeys.length - 1) * spacing) / 2;
-
-        pieceKeys.forEach((key, i) => {
-            let x = startX + (i * spacing);
-            this.add.sprite(x, pieceY, key).setScale(0.6);
-            this.add.text(x, pieceY + 40, globalState.totalCaptures[key], {
-                fontSize: '18px',
-                fill: '#ffcc00',
-                fontStyle: 'bold',
-                fontFamily: 'monospace'
-            }).setOrigin(0.5);
-        });
-
-        let back = this.add.text(cx, 520, t('back'), { 
-            fontSize: '20px', fill: '#fff', fontFamily: 'monospace' 
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        
-        back.on('pointerdown', () => this.scene.start('MenuScene'));
-        back.on('pointerover', () => back.setAlpha(0.7));
-        back.on('pointerout', () => back.setAlpha(1));
-    }
-}
-
-// ============================================================
-// src/scenes/AchievementsScene.js
-// ============================================================
-class AchievementsScene extends Phaser.Scene {
-    constructor() { super('AchievementsScene'); }
-
-    create() {
-        const cx = this.cameras.main.width / 2;
-        const gs = globalState;
-
-        this.add.text(cx, 40, t('ach_title').replace(/[\[\]]/g, ""), { 
-            fontSize: '28px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' 
-        }).setOrigin(0.5);
-
-        const maskRect = this.add.graphics().fillRect(cx - 250, 80, 500, 380);
-        const container = this.add.container(0, 0);
-        container.setMask(maskRect.createGeometryMask());
-
-        const achList = [
-            { id: 'pawn_500', n: 'ach_pawn_500_n', d: 'ach_pawn_500_d', icon: 'eP' },
-            { id: 'tower_70', n: 'ach_tower_70_n', d: 'ach_tower_70_d', icon: 'eT' },
-            { id: 'bishop_60', n: 'ach_bishop_60_n', d: 'ach_bishop_60_d', icon: 'eB' },
-            { id: 'knight_40', n: 'ach_knight_40_n', d: 'ach_knight_40_d', icon: 'eK' },
-            { id: 'queen_50', n: 'ach_queen_50_n', d: 'ach_queen_50_d', icon: 'eQ' },
-            { id: 'genocide_2000', n: 'ach_genocide_n', d: 'ach_genocide_d', icon: 'eT' },
-            { id: 'speed_3', n: 'ach_speed_3_n', d: 'ach_speed_3_d', icon: 'pQ' },
-            { id: 'efficiency_queen', n: 'ach_efficiency_n', d: 'ach_efficiency_d', icon: 'eQ' },
-            { id: 'pawn_death', n: 'ach_pawn_death_n', d: 'ach_pawn_death_d', icon: 'eP' },
-            { id: 'death_knight', n: 'ach_death_k_n', d: 'ach_death_k_d', icon: 'eK' },
-            { id: 'time_master', n: 'ach_time_n', d: 'ach_time_d', icon: 'pQ' },
-            { id: 'turist', n: 'ach_turist_n', d: 'ach_turist_d', icon: 'pQ' },
-            { id: 'hard_50', n: 'ach_hard_10_n', d: 'ach_hard_10_d', icon: 'eQ' },
-            { id: 'wave_100', n: 'ach_grand_n', d: 'ach_grand_d', icon: 'pQ' }
-        ];
-
-        achList.forEach((ach, i) => {
-            const relativeY = i * 65; 
-            const isUnlocked = gs.achievements.includes(ach.id);
-            
-            let bg = this.add.rectangle(0, relativeY, 460, 55, 0xffffff, isUnlocked ? 0.1 : 0.03).setOrigin(0.5);
-            
-            let img = this.add.sprite(-200, relativeY, ach.icon).setScale(isUnlocked ? 0.6 : 0.4).setAlpha(isUnlocked ? 1 : 0.2);
-            if (isUnlocked && (ach.id.includes('queen') || ach.id.includes('hard'))) img.setTint(0xffcc00);
-            
-            let name = this.add.text(-160, relativeY - 12, isUnlocked ? t(ach.n) : t('locked'), {
-                fontSize: '16px', fill: isUnlocked ? '#ffcc00' : '#666', fontStyle: 'bold', fontFamily: 'monospace'
-            });
-            
-            let desc = this.add.text(-160, relativeY + 8, t(ach.d), {
-                fontSize: '11px', fill: isUnlocked ? '#ccc' : '#444', fontFamily: 'monospace'
-            });
-
-            if (isUnlocked) {
-                let check = this.add.text(200, relativeY, "✔", { 
-                    fill: '#00ff00', 
-                    fontSize: '20px' 
+        // ============================================================
+        // src/scenes/MenuScene.js
+        // ============================================================
+        class MenuScene extends Phaser.Scene {
+            constructor() { super('MenuScene'); }
+            preload() {
+                drawTex(this, 'pQ', mQueen, SCALE);
+                drawTex(this, 'eP', mPawn, SCALE);
+                drawTex(this, 'eT', mTower, SCALE);
+                drawTex(this, 'eK', mKnight, SCALE);
+                drawTex(this, 'eB', mBishop, SCALE);
+                drawTex(this, 'eQ', mQueen, SCALE, true);
+            }
+            create() {
+                const cx = this.cameras.main.width / 2;
+                this.add.text(cx, 120, t('title'), {
+                    fontSize: '48px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace',
+                    shadow: { blur: 10, color: '#000', fill: true }
                 }).setOrigin(0.5);
-                container.add(check);
+
+                const playStyle = { fontSize: '32px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' };
+                let btnPlay = this.add.text(cx, 250, t('start'), playStyle).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+                const optStyle = { fontSize: '18px', fill: '#ccc', fontFamily: 'monospace' };
+                let btnOpt = this.add.text(cx, 350, t('options'), optStyle).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                let btnStats = this.add.text(cx, 390, t('stats'), optStyle).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                let btnAch = this.add.text(cx, 430, t('ach_title'), optStyle).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                let btnCredits = this.add.text(cx, 470, t('credits_btn'), optStyle).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+                [btnPlay, btnOpt, btnStats, btnAch, btnCredits].forEach(btn => {
+                    const originalColor = btn.style.color;
+                    btn.on('pointerover', () => btn.setStyle({ fill: '#fff' }));
+                    btn.on('pointerout', () => btn.setStyle({ fill: originalColor }));
+                });
+
+                btnPlay.on('pointerdown', () => this.scene.start('GameScene'));
+                btnOpt.on('pointerdown', () => this.scene.start('OptionsScene'));
+                btnStats.on('pointerdown', () => this.scene.start('StatsScene'));
+                btnAch.on('pointerdown', () => this.scene.start('AchievementsScene'));
+                btnCredits.on('pointerdown', () => this.scene.start('CreditsScene'));
             }
+        }
 
-            container.add([bg, img, name, desc]);
-        });
-        const startY = 130; 
-        container.setPosition(cx, startY);
-        const totalHeight = achList.length * 65;
-        const minScroll = startY - (totalHeight - 320);
-        const maxScroll = startY;
+        // ============================================================
+        // src/scenes/OptionsScene.js
+        // ============================================================
+        class OptionsScene extends Phaser.Scene {
+            constructor() { super('OptionsScene'); }
+            create() {
+                const cx = this.cameras.main.width / 2;
+                const style = { fontSize: '18px', fill: '#fff', fontFamily: 'monospace' };
+                const active = { fill: '#ffcc00', fontStyle: 'bold' };
 
-        this.input.on('wheel', (pointer, gameObjects, deltaX, deltaY, deltaZ) => {
-            container.y = Phaser.Math.Clamp(container.y - deltaY, minScroll, maxScroll);
-        });
+                this.add.text(cx, 60, t('options'), { fontSize: '30px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
 
-        let isDragging = false;
-        this.input.on('pointerdown', () => isDragging = true);
-        this.input.on('pointerup', () => isDragging = false);
-        this.input.on('pointermove', (p) => {
-            if (isDragging) {
-                let diff = p.y - p.prevPointer.y;
-                container.y = Phaser.Math.Clamp(container.y + diff, minScroll, maxScroll);
+                this.add.text(cx, 130, t('lang_label'), { fontSize: '14px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5);
+                ['pt', 'en', 'es'].forEach((l, i) => {
+                    let b = this.add.text(cx + (i - 1) * 80, 160, l.toUpperCase(), style).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                    if (globalState.language === l) b.setStyle(active);
+                    b.on('pointerdown', () => { globalState.language = l; saveAll(); this.scene.restart(); });
+                });
+
+                this.add.text(cx, 240, t('diff_label'), { fontSize: '14px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5);
+                ['casual', 'normal', 'hardcore'].forEach((d, i) => {
+                    let b = this.add.text(cx, 280 + (i * 35), d.toUpperCase(), style).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                    if (globalState.difficulty === d) b.setStyle(active);
+                    b.on('pointerdown', () => { globalState.difficulty = d; saveAll(); this.scene.restart(); });
+                });
+
+                let back = this.add.text(cx, 500, t('back'), style).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                back.on('pointerdown', () => this.scene.start('MenuScene'));
             }
-        });
-        let back = this.add.text(cx, 510, t('back'), { 
-            fontSize: '20px', fill: '#fff', fontFamily: 'monospace' 
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        
-        back.on('pointerdown', () => this.scene.start('MenuScene'));
-        back.on('pointerover', () => back.setStyle({ fill: '#ffcc00' }));
-        back.on('pointerout', () => back.setStyle({ fill: '#fff' }));
-    }
-}
+        }
 
-// ============================================================
-// src/scenes/CreditsScene.js
-// ============================================================
-class CreditsScene extends Phaser.Scene {
-    constructor() { super('CreditsScene'); }
+        // ============================================================
+        // src/scenes/StatsScene.js
+        // ============================================================
+        class StatsScene extends Phaser.Scene {
+            constructor() { super('StatsScene'); }
 
-    create() {
-        const cx = this.cameras.main.width / 2;
-        const cy = this.cameras.main.height / 2;
+            create() {
+                const cx = this.cameras.main.width / 2;
+                const style = { fontSize: '16px', fill: '#fff', fontFamily: 'monospace' };
 
-        this.add.text(cx, 80, t('credits_title'), { 
-            fontSize: '32px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' 
-        }).setOrigin(0.5);
-        const content = [
-            { label: t('dev_label'), value: "svlucas" },
-            { label: t('ai_label'), value: t('ai_desc') },
-            { label: t('design_label'), value: "svlucas & Gemini" },
-            { label: "", value: "Phaser 3 Framework" }
-        ];
-        content.forEach((item, i) => {
-            const y = 180 + (i * 70);
-            if (item.label) {
-                this.add.text(cx, y, item.label, { fontSize: '14px', fill: '#888', fontFamily: 'monospace' }).setOrigin(0.5);
+                this.add.text(cx, 50, t('stats'), {
+                    fontSize: '32px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace'
+                }).setOrigin(0.5);
+
+                let yStats = 130;
+                const generalData = [
+                    { label: t('total_games'), value: globalState.totalGames },
+                    { label: t('total_waves'), value: globalState.totalWaves },
+                    { label: t('total_turns'), value: globalState.totalTurns },
+                    { label: t('best'), value: globalState.highScore, color: '#ffcc00' }
+                ];
+
+                generalData.forEach((item, i) => {
+                    this.add.text(cx, yStats + (i * 30), `${item.label}: ${item.value}`, {
+                        ...style,
+                        fill: item.color || '#fff'
+                    }).setOrigin(0.5);
+                });
+
+                const pieceY = 340;
+                this.add.text(cx, pieceY - 70, "--- " + t('total') + " ---", {
+                    fontSize: '14px', fill: '#aaa', fontFamily: 'monospace'
+                }).setOrigin(0.5);
+
+                const pieceKeys = ['eP', 'eT', 'eK', 'eB', 'eQ'];
+                const spacing = 75;
+                const startX = cx - ((pieceKeys.length - 1) * spacing) / 2;
+
+                pieceKeys.forEach((key, i) => {
+                    let x = startX + (i * spacing);
+                    this.add.sprite(x, pieceY, key).setScale(0.6);
+                    this.add.text(x, pieceY + 40, globalState.totalCaptures[key], {
+                        fontSize: '18px',
+                        fill: '#ffcc00',
+                        fontStyle: 'bold',
+                        fontFamily: 'monospace'
+                    }).setOrigin(0.5);
+                });
+
+                let back = this.add.text(cx, 520, t('back'), {
+                    fontSize: '20px', fill: '#fff', fontFamily: 'monospace'
+                }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+                back.on('pointerdown', () => this.scene.start('MenuScene'));
+                back.on('pointerover', () => back.setAlpha(0.7));
+                back.on('pointerout', () => back.setAlpha(1));
             }
-            this.add.text(cx, y + 25, item.value, { fontSize: '22px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
-        });
-        this.add.text(cx, 450, t('thanks'), { fontSize: '18px', fill: '#ffcc00', fontStyle: 'italic', fontFamily: 'monospace' }).setOrigin(0.5);
+        }
 
-        let back = this.add.text(cx, 530, t('back'), { 
-            fontSize: '20px', fill: '#fff', fontFamily: 'monospace' 
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        // ============================================================
+        // src/scenes/AchievementsScene.js
+        // ============================================================
+        class AchievementsScene extends Phaser.Scene {
+            constructor() { super('AchievementsScene'); }
 
-        back.on('pointerdown', () => this.scene.start('MenuScene'));
-        back.on('pointerover', () => back.setStyle({ fill: '#ffcc00' }));
-        back.on('pointerout', () => back.setStyle({ fill: '#fff' }));
-        
-        this.cameras.main.fadeIn(500, 0, 0, 0);
-    }
-}
+            create() {
+                const cx = this.cameras.main.width / 2;
+                const gs = globalState;
 
-// ============================================================
-// src/scenes/GameOverScene.js
-// ============================================================
-class GameOverScene extends Phaser.Scene {
-    constructor() { super('GameOverScene'); }
-    init(data) { this.finalWave = data.wave || 0; this.stats = data.stats || {}; }
-    create(data) {
-        const cx = this.cameras.main.width / 2;
-        const cy = this.cameras.main.height / 2;
-        this.add.rectangle(0, 0, this.cameras.main.width, this.cameras.main.height, 0x000000, 0.7).setOrigin(0);
-        this.add.rectangle(cx, cy, 320, 500, 0x222222, 0.9).setStrokeStyle(2, 0xff0000);
+                this.add.text(cx, 40, t('ach_title').replace(/[\[\]]/g, ""), {
+                    fontSize: '28px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace'
+                }).setOrigin(0.5);
 
-        this.add.text(cx, cy - 160, t('game_over'), { fontSize: '40px', fill: '#ff0000', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
-        this.add.text(cx, cy - 110, `${t('survived')}: ${this.finalWave}`, { fontSize: '18px', fill: '#fff', fontFamily: 'monospace' }).setOrigin(0.5);
+                const maskRect = this.add.graphics().fillRect(cx - 250, 80, 500, 380);
+                const container = this.add.container(0, 0);
+                container.setMask(maskRect.createGeometryMask());
 
-        const keys = ['eP', 'eT', 'eK', 'eB', 'eQ'];
-        keys.forEach((key, i) => {
-            let y = cy - 40 + (i * 35);
-            this.add.sprite(cx - 40, y, key).setScale(0.4);
-            this.add.text(cx + 10, y - 8, `x ${this.stats[key]}`, { fontSize: '16px', fill: '#aaa', fontFamily: 'monospace' });
-        });
+                const achList = [
+                    { id: 'pawn_500', n: 'ach_pawn_500_n', d: 'ach_pawn_500_d', icon: 'eP' },
+                    { id: 'tower_70', n: 'ach_tower_70_n', d: 'ach_tower_70_d', icon: 'eT' },
+                    { id: 'bishop_60', n: 'ach_bishop_60_n', d: 'ach_bishop_60_d', icon: 'eB' },
+                    { id: 'knight_40', n: 'ach_knight_40_n', d: 'ach_knight_40_d', icon: 'eK' },
+                    { id: 'queen_50', n: 'ach_queen_50_n', d: 'ach_queen_50_d', icon: 'eQ' },
+                    { id: 'genocide_2000', n: 'ach_genocide_n', d: 'ach_genocide_d', icon: 'eT' },
+                    { id: 'speed_3', n: 'ach_speed_3_n', d: 'ach_speed_3_d', icon: 'pQ' },
+                    { id: 'efficiency_queen', n: 'ach_efficiency_n', d: 'ach_efficiency_d', icon: 'eQ' },
+                    { id: 'pawn_death', n: 'ach_pawn_death_n', d: 'ach_pawn_death_d', icon: 'eP' },
+                    { id: 'death_knight', n: 'ach_death_k_n', d: 'ach_death_k_d', icon: 'eK' },
+                    { id: 'time_master', n: 'ach_time_n', d: 'ach_time_d', icon: 'pQ' },
+                    { id: 'turist', n: 'ach_turist_n', d: 'ach_turist_d', icon: 'pQ' },
+                    { id: 'hard_50', n: 'ach_hard_10_n', d: 'ach_hard_10_d', icon: 'eQ' },
+                    { id: 'wave_100', n: 'ach_grand_n', d: 'ach_grand_d', icon: 'pQ' }
+                ];
 
-        let retryBtn = this.add.text(cx, cy + 150, t('retry'), { fontSize: '22px', fill: '#00ff00', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        retryBtn.on('pointerdown', () => { this.scene.stop('GameScene'); this.scene.start('GameScene'); });
+                achList.forEach((ach, i) => {
+                    const relativeY = i * 65;
+                    const isUnlocked = gs.achievements.includes(ach.id);
 
-        let menuBtn = this.add.text(cx, cy + 190, t('menu'), { fontSize: '14px', fill: '#ffffff', fontFamily: 'monospace' }).setOrigin(0.5).setAlpha(0.6).setInteractive({ useHandCursor: true });
-        menuBtn.on('pointerdown', () => { this.scene.stop('GameScene'); this.scene.start('MenuScene'); });
+                    let bg = this.add.rectangle(0, relativeY, 460, 55, 0xffffff, isUnlocked ? 0.1 : 0.03).setOrigin(0.5);
 
-        let btnShare = this.add.text(cx, cy + 230, t('share_btn'), { 
-            fontSize: '18px', fill: '#00ccff', fontFamily: 'monospace', fontStyle: 'bold' 
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                    let img = this.add.sprite(-200, relativeY, ach.icon).setScale(isUnlocked ? 0.6 : 0.4).setAlpha(isUnlocked ? 1 : 0.2);
+                    if (isUnlocked && (ach.id.includes('queen') || ach.id.includes('hard'))) img.setTint(0xffcc00);
 
-        btnShare.on('pointerdown', () => {
-            const diffLabel = t(this.difficulty || globalState.difficulty);
-            const url = 'https://svlucas.itch.io/chess-survival';            
-            const text = `♟️ CHESS SURVIVAL\n` +
+                    let name = this.add.text(-160, relativeY - 12, isUnlocked ? t(ach.n) : t('locked'), {
+                        fontSize: '16px', fill: isUnlocked ? '#ffcc00' : '#666', fontStyle: 'bold', fontFamily: 'monospace'
+                    });
+
+                    let desc = this.add.text(-160, relativeY + 8, t(ach.d), {
+                        fontSize: '11px', fill: isUnlocked ? '#ccc' : '#444', fontFamily: 'monospace'
+                    });
+
+                    if (isUnlocked) {
+                        let check = this.add.text(200, relativeY, "✔", {
+                            fill: '#00ff00',
+                            fontSize: '20px'
+                        }).setOrigin(0.5);
+                        container.add(check);
+                    }
+
+                    container.add([bg, img, name, desc]);
+                });
+                const startY = 130;
+                container.setPosition(cx, startY);
+                const totalHeight = achList.length * 65;
+                const minScroll = startY - (totalHeight - 320);
+                const maxScroll = startY;
+
+                this.input.on('wheel', (pointer, gameObjects, deltaX, deltaY, deltaZ) => {
+                    container.y = Phaser.Math.Clamp(container.y - deltaY, minScroll, maxScroll);
+                });
+
+                let isDragging = false;
+                this.input.on('pointerdown', () => isDragging = true);
+                this.input.on('pointerup', () => isDragging = false);
+                this.input.on('pointermove', (p) => {
+                    if (isDragging) {
+                        let diff = p.y - p.prevPointer.y;
+                        container.y = Phaser.Math.Clamp(container.y + diff, minScroll, maxScroll);
+                    }
+                });
+                let back = this.add.text(cx, 510, t('back'), {
+                    fontSize: '20px', fill: '#fff', fontFamily: 'monospace'
+                }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+                back.on('pointerdown', () => this.scene.start('MenuScene'));
+                back.on('pointerover', () => back.setStyle({ fill: '#ffcc00' }));
+                back.on('pointerout', () => back.setStyle({ fill: '#fff' }));
+            }
+        }
+
+        // ============================================================
+        // src/scenes/CreditsScene.js
+        // ============================================================
+        class CreditsScene extends Phaser.Scene {
+            constructor() { super('CreditsScene'); }
+
+            create() {
+                const cx = this.cameras.main.width / 2;
+                const cy = this.cameras.main.height / 2;
+
+                this.add.text(cx, 80, t('credits_title'), {
+                    fontSize: '32px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace'
+                }).setOrigin(0.5);
+                const content = [
+                    { label: t('dev_label'), value: "svlucas" },
+                    { label: t('ai_label'), value: t('ai_desc') },
+                    { label: t('design_label'), value: "svlucas & Gemini" },
+                    { label: "", value: "Phaser 3 Framework" }
+                ];
+                content.forEach((item, i) => {
+                    const y = 180 + (i * 70);
+                    if (item.label) {
+                        this.add.text(cx, y, item.label, { fontSize: '14px', fill: '#888', fontFamily: 'monospace' }).setOrigin(0.5);
+                    }
+                    this.add.text(cx, y + 25, item.value, { fontSize: '22px', fill: '#fff', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
+                });
+                this.add.text(cx, 450, t('thanks'), { fontSize: '18px', fill: '#ffcc00', fontStyle: 'italic', fontFamily: 'monospace' }).setOrigin(0.5);
+
+                let back = this.add.text(cx, 530, t('back'), {
+                    fontSize: '20px', fill: '#fff', fontFamily: 'monospace'
+                }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+                back.on('pointerdown', () => this.scene.start('MenuScene'));
+                back.on('pointerover', () => back.setStyle({ fill: '#ffcc00' }));
+                back.on('pointerout', () => back.setStyle({ fill: '#fff' }));
+
+                this.cameras.main.fadeIn(500, 0, 0, 0);
+            }
+        }
+
+        // ============================================================
+        // src/scenes/GameOverScene.js
+        // ============================================================
+        class GameOverScene extends Phaser.Scene {
+            constructor() { super('GameOverScene'); }
+            init(data) { this.finalWave = data.wave || 0; this.stats = data.stats || {}; }
+            create(data) {
+                const cx = this.cameras.main.width / 2;
+                const cy = this.cameras.main.height / 2;
+                this.add.rectangle(0, 0, this.cameras.main.width, this.cameras.main.height, 0x000000, 0.7).setOrigin(0);
+                this.add.rectangle(cx, cy, 320, 500, 0x222222, 0.9).setStrokeStyle(2, 0xff0000);
+
+                this.add.text(cx, cy - 160, t('game_over'), { fontSize: '40px', fill: '#ff0000', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5);
+                this.add.text(cx, cy - 110, `${t('survived')}: ${this.finalWave}`, { fontSize: '18px', fill: '#fff', fontFamily: 'monospace' }).setOrigin(0.5);
+
+                const keys = ['eP', 'eT', 'eK', 'eB', 'eQ'];
+                keys.forEach((key, i) => {
+                    let y = cy - 40 + (i * 35);
+                    this.add.sprite(cx - 40, y, key).setScale(0.4);
+                    this.add.text(cx + 10, y - 8, `x ${this.stats[key]}`, { fontSize: '16px', fill: '#aaa', fontFamily: 'monospace' });
+                });
+
+                let retryBtn = this.add.text(cx, cy + 150, t('retry'), { fontSize: '22px', fill: '#00ff00', fontStyle: 'bold', fontFamily: 'monospace' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                retryBtn.on('pointerdown', () => { this.scene.stop('GameScene'); this.scene.start('GameScene'); });
+
+                let menuBtn = this.add.text(cx, cy + 190, t('menu'), { fontSize: '14px', fill: '#ffffff', fontFamily: 'monospace' }).setOrigin(0.5).setAlpha(0.6).setInteractive({ useHandCursor: true });
+                menuBtn.on('pointerdown', () => { this.scene.stop('GameScene'); this.scene.start('MenuScene'); });
+
+                let btnShare = this.add.text(cx, cy + 230, t('share_btn'), {
+                    fontSize: '18px', fill: '#00ccff', fontFamily: 'monospace', fontStyle: 'bold'
+                }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+                btnShare.on('pointerdown', () => {
+                    const diffLabel = t(this.difficulty || globalState.difficulty);
+                    const url = 'https://svlucas.itch.io/chess-survival';
+                    const text = `♟️ CHESS SURVIVAL\n` +
                         `${this.finalWave} ${t('wave')}s survived • ${diffLabel}\n` +
                         `${t('share_challenge')}\n` +
                         `👉 ${url}`;
-            window.openShareModal(this, text);
-        });
-
-        btnShare.on('pointerover', () => btnShare.setStyle({ fill: '#fff' }));
-        btnShare.on('pointerout', () => btnShare.setStyle({ fill: '#00ccff' }));
-    }
-}
-
-// ============================================================
-// src/scenes/GameScene.js
-// ============================================================
-class GameScene extends Phaser.Scene {
-    constructor() { super('GameScene'); }
-
-    init() {
-        this.queenPos = { x: 4, y: 7 };
-        this.enemies = [];
-        this.isGameOver = false;
-        this.turnCount = 0;
-        this.waveLevel = 1;
-        this.turnsInWave = 0;
-        this.captureStats = { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 };
-        this.captureHistory = [];
-        this.cornersVisited = new Set();
-        this.firstCaptureInWave = null;
-        this.capturesThisWave = 0;
-    }
-
-    create() {
-        for (let y = 0; y < BOARD; y++) {
-            for (let x = 0; x < BOARD; x++) {
-                let color = (x + y) % 2 === 0 ? 0xd1d1d1 : 0x8b4513;
-                this.add.rectangle(x * TILE + TILE/2, y * TILE + TILE/2 + UI, TILE, TILE, color);
-            }
-        }
-        this.add.graphics().lineStyle(6, 0x4b250a).strokeRect(0, UI, TILE * BOARD, TILE * BOARD);
-
-        this.queen = this.add.sprite(getX(this.queenPos.x), getY(this.queenPos.y), 'pQ').setDepth(5);
-        this.waveText = this.add.text(10, 15, '', { fontSize: '14px', fill: '#fff', fontFamily: 'monospace' });
-        this.timerText = this.add.text(10, 35, '', { fontSize: '14px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' });
-        this.sidebarGroup = this.add.group();
-        
-        updateUI(this);
-        spawnEnemy(this);
-
-        this.input.on('pointerdown', (pointer) => {
-            if (this.isGameOver) return;
-            let gx = Math.floor(pointer.x / TILE);
-            let gy = Math.floor((pointer.y - UI) / TILE);
-            if (gy >= 0 && gy < BOARD && gx >= 0 && gx < BOARD) {
-                if (validMove(this.queenPos.x, this.queenPos.y, gx, gy) && pathClear(this.queenPos.x, this.queenPos.y, gx, gy, this)) {
-                    const corners = [[0,0], [7,0], [0,7], [7,7]];
-                    corners.forEach(([cx, cy], i) => {
-                        if (gx === cx && gy === cy) this.cornersVisited.add(i);
-                    });
-                    if (this.cornersVisited.size === 4) {
-                        if(!globalState.achievements.includes('turist')) globalState.achievements.push('turist');
-                    }
-                    
-                    this.enemies = this.enemies.filter(e => {
-                        if (e.x === gx && e.y === gy) { 
-                            if (this.capturesThisWave === 0) this.firstCaptureInWave = e.type;
-                            this.capturesThisWave++;
-                            recordCapture(e.sprite.texture.key, this);
-                            e.sprite.destroy(); 
-                            return false; 
-                        }
-                        return true;
-                    });
-                    this.queenPos.x = gx; this.queenPos.y = gy;
-                    this.queen.x = getX(gx); this.queen.y = getY(gy);
-                    this.turnCount++; 
-                    this.turnsInWave++;
-                    const someoneMoved = moveEnemies(this);
-                    if (this.enemies.length === 0 || this.turnsInWave >= getTurnLimit(this.waveLevel, globalState.difficulty) || (!someoneMoved && this.enemies.length > 0)) {
-                        nextWave(this);
-                    }
-                    updateUI(this);
-                }
-            }
-        });
-    }
-}
-
-// ============================================================
-// src/utils/share.js
-// ============================================================
-window.openShareModal = function(scene, text) {
-    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (navigator.share && isMobile) {
-        navigator.share({ title: 'Chess Survival', text: text }).catch(() => {});
-        return;
-    }
-    createInGameShareModal(scene, text);
-};
-
-function createInGameShareModal(scene, text) {
-    const cx = scene.cameras.main.width / 2;
-    const cy = scene.cameras.main.height / 2;
-    const encodedText = encodeURIComponent(text);
-    const modalBg = scene.add.rectangle(cx, cy, 280, 200, 0x000000, 0.95).setStrokeStyle(2, 0x00ccff).setDepth(1000);
-    const title = scene.add.text(cx, cy - 70, t('share_btn'), { fontSize: '16px', fill: '#00ccff', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1001);
-    const platforms = [
-        { name: 'WhatsApp', url: `https://api.whatsapp.com/send?text=${encodedText}`, color: '#25D366' },
-        { name: 'X / Twitter', url: `https://twitter.com/intent/tweet?text=${encodedText}`, color: '#ffffff' },
-        { name: t('share_copied'), url: 'copy', color: '#ffcc00' }
-    ];
-    const buttons = platforms.map((p, i) => {
-        let btn = scene.add.text(cx, cy - 20 + (i * 40), p.name, { 
-            fontSize: '18px', fill: p.color, fontFamily: 'monospace', fontStyle: 'bold' 
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true }).setDepth(1001);
-
-        btn.on('pointerdown', () => {
-            if (p.url === 'copy') {
-                navigator.clipboard.writeText(text);
-                btn.setText("✔");
-                scene.time.delayedCall(1000, () => {
-                    modalBg.destroy();
-                    buttons.forEach(b => b.destroy());
-                    title.destroy();
+                    window.openShareModal(this, text);
                 });
-            } else {
-                window.open(p.url, '_blank');
-                modalBg.destroy();
-                buttons.forEach(b => b.destroy());
-                title.destroy();
-            }
-        });
-        return btn;
-    });
-}
 
-// ============================================================
-// src/utils/helpers.js
-// ============================================================
-function getX(v) { return v * TILE + TILE/2; }
-function getY(v) { return v * TILE + TILE/2 + UI; }
-function t(key) { return lang[globalState.language][key] || key; }
-
-function drawTex(scene, key, mat, sc, isEnemy = false) {
-    if (scene.textures.exists(key)) return;
-    let h = mat.length, w = mat[0].length;
-    let canvas = scene.textures.createCanvas(key, w * sc, h * sc);
-    let ctx = canvas.getContext();
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-            if (mat[y][x] !== 0) {
-                let p = mat[y][x];
-                let color = (key.startsWith('e') || isEnemy) ? 
-                    (p===1?'#ffffff':(p===2?'#aaaaaa':'#ff0000')) : 
-                    (p===1?'#000000':(p===2?'#444444':'#ffffff'));
-                ctx.fillStyle = color; ctx.fillRect(x*sc, y*sc, sc, sc);
+                btnShare.on('pointerover', () => btnShare.setStyle({ fill: '#fff' }));
+                btnShare.on('pointerout', () => btnShare.setStyle({ fill: '#00ccff' }));
             }
         }
-    }
-    canvas.refresh();
-}
 
-function updateUI(scene) { 
-    scene.waveText.setText(`${t('wave')}: ${scene.waveLevel} | ${t('total_turns')}: ${scene.turnCount}`); 
-    let remaining = Math.max(0, getTurnLimit(scene.waveLevel, globalState.difficulty) - scene.turnsInWave);
-    scene.timerText.setText(`${t('next_wave')}: ${remaining} ${t('turns')}`);
-    drawSidebar(scene);
-}
+        // ============================================================
+        // src/scenes/GameScene.js
+        // ============================================================
+        class GameScene extends Phaser.Scene {
+            constructor() { super('GameScene'); }
 
-function drawSidebar(scene) {
-    scene.sidebarGroup.clear(true, true);
-    const startX = (TILE * BOARD) + 15;
-    
-    scene.add.text(startX, 70, t('last_captures'), { fontSize: '11px', fill: '#aaa', fontStyle: 'bold', fontFamily: 'monospace' }).setGroup(scene.sidebarGroup);
-    scene.captureHistory.forEach((key, i) => {
-        let icon = scene.add.sprite(startX + 25, 105 + (i * 40), key).setScale(0.55).setAlpha(1 - (i * 0.15));
-        scene.sidebarGroup.add(icon);
-    });
-
-    scene.add.text(startX, 320, t('total'), { fontSize: '11px', fill: '#aaa', fontStyle: 'bold', fontFamily: 'monospace' }).setGroup(scene.sidebarGroup);
-    ['eP', 'eT', 'eK', 'eB', 'eQ'].forEach((key, i) => {
-        let yPos = 350 + (i * 35);
-        let s = scene.add.sprite(startX + 10, yPos, key).setScale(0.35);
-        let t = scene.add.text(startX + 35, yPos - 8, `x ${scene.captureStats[key]}`, { fontSize: '15px', fill: '#fff', fontFamily: 'monospace' });
-        scene.sidebarGroup.add(s); scene.sidebarGroup.add(t);
-    });
-}
-
-function recordCapture(key, scene) {
-    if (scene.captureStats[key] !== undefined) {
-        scene.captureStats[key]++;
-        scene.captureHistory.unshift(key);
-        if (scene.captureHistory.length > 5) scene.captureHistory.pop();
-    }
-}
-
-function spawnEnemy(scene) {
-    const diff = globalState.difficulty;
-    let specialInterval = (diff === 'casual') ? 5 : (diff === 'normal' ? 4 : 3);
-    let waveOffset = (diff === 'casual') ? 0 : (diff === 'normal' ? 5 : 12);
-    let effectiveWave = scene.waveLevel + waveOffset;
-
-    let isSpecial = (scene.waveLevel % specialInterval === 0);
-    let count = 1;
-    if (!isSpecial) {
-        count = (effectiveWave <= 15) ? 1 : (effectiveWave <= 30 ? 2 : 3);
-    } else {
-        count = (effectiveWave <= 40) ? 1 : (effectiveWave <= 100 ? 2 : 3);
-    }
-
-    for (let i = 0; i < count; i++) {
-        let free = [];
-        for(let x=0; x<BOARD; x++) if(!occ(x, 0, scene) && !(scene.queenPos.x===x && scene.queenPos.y===0)) free.push(x);
-        
-        if(free.length > 0) {
-            let rx = Phaser.Utils.Array.GetRandom(free);
-            let type = 'pawn', tex = 'eP';
-            
-            if (isSpecial) {
-                let pool = [{t:'tower', k:'eT'}, {t:'knight', k:'eK'}, {t:'bishop', k:'eB'}];
-                if (effectiveWave > 20) pool.push({t:'queen', k:'eQ'});
-                
-                let p = Phaser.Utils.Array.GetRandom(pool);
-                type = p.t; tex = p.k;
+            init() {
+                this.queenPos = { x: 4, y: 7 };
+                this.enemies = [];
+                this.isGameOver = false;
+                this.turnCount = 0;
+                this.waveLevel = 1;
+                this.turnsInWave = 0;
+                this.captureStats = { 'eP': 0, 'eT': 0, 'eK': 0, 'eB': 0, 'eQ': 0 };
+                this.captureHistory = [];
+                this.cornersVisited = new Set();
+                this.firstCaptureInWave = null;
+                this.capturesThisWave = 0;
             }
-            scene.enemies.push({ sprite: scene.add.sprite(getX(rx), getY(0), tex), x: rx, y: 0, type: type });
+
+            create() {
+                for (let y = 0; y < BOARD; y++) {
+                    for (let x = 0; x < BOARD; x++) {
+                        let color = (x + y) % 2 === 0 ? 0xd1d1d1 : 0x8b4513;
+                        this.add.rectangle(x * TILE + TILE / 2, y * TILE + TILE / 2 + UI, TILE, TILE, color);
+                    }
+                }
+                this.add.graphics().lineStyle(6, 0x4b250a).strokeRect(0, UI, TILE * BOARD, TILE * BOARD);
+
+                this.queen = this.add.sprite(getX(this.queenPos.x), getY(this.queenPos.y), 'pQ').setDepth(5);
+                this.waveText = this.add.text(10, 15, '', { fontSize: '14px', fill: '#fff', fontFamily: 'monospace' });
+                this.timerText = this.add.text(10, 35, '', { fontSize: '14px', fill: '#ffcc00', fontStyle: 'bold', fontFamily: 'monospace' });
+                this.sidebarGroup = this.add.group();
+
+                updateUI(this);
+                spawnEnemy(this);
+
+                this.input.on('pointerdown', (pointer) => {
+                    if (this.isGameOver) return;
+                    let gx = Math.floor(pointer.x / TILE);
+                    let gy = Math.floor((pointer.y - UI) / TILE);
+                    if (gy >= 0 && gy < BOARD && gx >= 0 && gx < BOARD) {
+                        if (validMove(this.queenPos.x, this.queenPos.y, gx, gy) && pathClear(this.queenPos.x, this.queenPos.y, gx, gy, this)) {
+                            const corners = [[0, 0], [7, 0], [0, 7], [7, 7]];
+                            corners.forEach(([cx, cy], i) => {
+                                if (gx === cx && gy === cy) this.cornersVisited.add(i);
+                            });
+                            if (this.cornersVisited.size === 4) {
+                                if (!globalState.achievements.includes('turist')) globalState.achievements.push('turist');
+                            }
+
+                            this.enemies = this.enemies.filter(e => {
+                                if (e.x === gx && e.y === gy) {
+                                    if (this.capturesThisWave === 0) this.firstCaptureInWave = e.type;
+                                    this.capturesThisWave++;
+                                    recordCapture(e.sprite.texture.key, this);
+                                    e.sprite.destroy();
+                                    return false;
+                                }
+                                return true;
+                            });
+                            this.queenPos.x = gx; this.queenPos.y = gy;
+                            this.queen.x = getX(gx); this.queen.y = getY(gy);
+                            this.turnCount++;
+                            this.turnsInWave++;
+                            const someoneMoved = moveEnemies(this);
+                            if (this.enemies.length === 0 || this.turnsInWave >= getTurnLimit(this.waveLevel, globalState.difficulty) || (!someoneMoved && this.enemies.length > 0)) {
+                                nextWave(this);
+                            }
+                            updateUI(this);
+                        }
+                    }
+                });
+            }
         }
-    }
-}
 
-function moveEnemies(scene) {
-    let moved = false;
-    for (let e of scene.enemies) {
-        if (scene.isGameOver) break;
-        if (checkCapture(e, scene)) { gameOver(e, scene); return true; }
-        
-        let oldX = e.x, oldY = e.y;
-        let nx = e.x, ny = e.y;
+        // ============================================================
+        // src/utils/share.js
+        // ============================================================
+        window.openShareModal = function (scene, text) {
+            const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (navigator.share && isMobile) {
+                navigator.share({ title: 'Chess Survival', text: text }).catch(() => { });
+                return;
+            }
+            createInGameShareModal(scene, text);
+        };
 
-        if (e.type === 'pawn') {
-            if (!occ(e.x, e.y + 1, scene) && !(e.x === scene.queenPos.x && e.y + 1 === scene.queenPos.y)) ny++;
-            if (ny >= BOARD - 1) { e.type = 'queen'; e.sprite.setTexture('eQ'); }
-        } else if (e.type === 'tower') {
-            let dirs = [
-                { x: Math.sign(scene.queenPos.x - e.x), y: 0 },
-                { x: 0, y: Math.sign(scene.queenPos.y - e.y) }
+        function createInGameShareModal(scene, text) {
+            const cx = scene.cameras.main.width / 2;
+            const cy = scene.cameras.main.height / 2;
+            const encodedText = encodeURIComponent(text);
+            const modalBg = scene.add.rectangle(cx, cy, 280, 200, 0x000000, 0.95).setStrokeStyle(2, 0x00ccff).setDepth(1000);
+            const title = scene.add.text(cx, cy - 70, t('share_btn'), { fontSize: '16px', fill: '#00ccff', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1001);
+            const platforms = [
+                { name: 'WhatsApp', url: `https://api.whatsapp.com/send?text=${encodedText}`, color: '#25D366' },
+                { name: 'X / Twitter', url: `https://twitter.com/intent/tweet?text=${encodedText}`, color: '#ffffff' },
+                { name: t('share_copied'), url: 'copy', color: '#ffcc00' }
             ];
-            let dx = Math.abs(scene.queenPos.x - e.x);
-            let dy = Math.abs(scene.queenPos.y - e.y);
-            if (dy > dx) dirs.reverse();
-            for (let d of dirs) {
-                if (d.x === 0 && d.y === 0) continue;
-                let tx = e.x + d.x;
-                let ty = e.y + d.y;
-                let bestX = e.x;
-                let bestY = e.y;
-                while (tx >= 0 && tx < 8 && ty >= 0 && ty < 8 && !occ(tx, ty, scene) && !(tx === scene.queenPos.x && ty === scene.queenPos.y)) {
-                    bestX = tx;
-                    bestY = ty;
-                    if (bestX === scene.queenPos.x || bestY === scene.queenPos.y) break;
-                    tx += d.x;
-                    ty += d.y;
-                }
-                if (bestX !== e.x || bestY !== e.y) {
-                    nx = bestX;
-                    ny = bestY;
-                    break; 
-                }
-            }
-        } else if (e.type === 'knight') {
-            let m = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]], bd = Infinity;
-            m.forEach(v => {
-                let tx = e.x+v[0], ty = e.y+v[1];
-                if (tx>=0 && tx<8 && ty>=0 && ty<8 && !occ(tx,ty,scene) && !(tx===scene.queenPos.x && ty===scene.queenPos.y)) {
-                    let d = Math.hypot(tx-scene.queenPos.x, ty-scene.queenPos.y);
-                    if(d < bd){ bd=d; nx=tx; ny=ty; }
-                }
-            });        
-        } else if (e.type === 'bishop') {
-            let bishopColor = (e.x + e.y) % 2;
-            let queenColor = (scene.queenPos.x + scene.queenPos.y) % 2;
-            let sameColor = (bishopColor === queenColor);
-            let dirs = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
-            let possibleMoves = [];
-            for (let d of dirs) {
-                for (let s = 1; s < 8; s++) {
-                    let tx = e.x + d[0] * s;
-                    let ty = e.y + d[1] * s;
-                    if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8 || occ(tx, ty, scene)) break;
-                    if (tx === scene.queenPos.x && ty === scene.queenPos.y) break;                    
-                    possibleMoves.push({ x: tx, y: ty });
-                }
-            }
-            if (possibleMoves.length > 0) {
-                let bestMove = { x: e.x, y: e.y };
-                if (sameColor) {
-                    let aligned = possibleMoves.filter(m => Math.abs(m.x - scene.queenPos.x) === Math.abs(m.y - scene.queenPos.y));
-                    if (aligned.length > 0) {
-                        aligned.sort((a, b) => Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y) - Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y));
-                        bestMove = aligned[0];
+            const buttons = platforms.map((p, i) => {
+                let btn = scene.add.text(cx, cy - 20 + (i * 40), p.name, {
+                    fontSize: '18px', fill: p.color, fontFamily: 'monospace', fontStyle: 'bold'
+                }).setOrigin(0.5).setInteractive({ useHandCursor: true }).setDepth(1001);
+
+                btn.on('pointerdown', () => {
+                    if (p.url === 'copy') {
+                        navigator.clipboard.writeText(text);
+                        btn.setText("✔");
+                        scene.time.delayedCall(1000, () => {
+                            modalBg.destroy();
+                            buttons.forEach(b => b.destroy());
+                            title.destroy();
+                        });
                     } else {
-                        possibleMoves.sort((a, b) => Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y) - Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y));
-                        bestMove = possibleMoves[0];
+                        window.open(p.url, '_blank');
+                        modalBg.destroy();
+                        buttons.forEach(b => b.destroy());
+                        title.destroy();
                     }
-                } else {
-                    let edgeMoves = possibleMoves.filter(m => m.x === 0 || m.x === 7 || m.y === 0 || m.y === 7);
-                    if (edgeMoves.length > 0) {
-                        edgeMoves.sort((a, b) => Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y) - Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y));
-                        bestMove = edgeMoves[0];
-                    } else {
-                        possibleMoves.sort((a, b) => Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y) - Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y));
-                        bestMove = possibleMoves[0];
-                    }
-                }
-                nx = bestMove.x; ny = bestMove.y;
-            }
-        } else if (e.type === 'queen') {
-            let dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]], bd = Infinity;
-            dirs.forEach(d => {
-                for(let s=1; s<8; s++) {
-                    let tx = e.x+d[0]*s, ty = e.y+d[1]*s;
-                    if (tx<0 || tx>=8 || ty<0 || ty>=8 || occ(tx,ty,scene) || (tx===scene.queenPos.x && ty===scene.queenPos.y)) break;
-                    let dist = Math.hypot(tx-scene.queenPos.x, ty-scene.queenPos.y);
-                    if(dist < bd){ bd=dist; nx=tx; ny=ty; }
-                }
+                });
+                return btn;
             });
         }
-        if (nx !== oldX || ny !== oldY) {
-            e.x = nx; e.y = ny; 
-            e.sprite.x = getX(nx); e.sprite.y = getY(ny);
-            moved = true;
+
+        // ============================================================
+        // src/utils/helpers.js
+        // ============================================================
+        function getX(v) { return v * TILE + TILE / 2; }
+        function getY(v) { return v * TILE + TILE / 2 + UI; }
+        function t(key) { return lang[globalState.language][key] || key; }
+
+        function drawTex(scene, key, mat, sc, isEnemy = false) {
+            if (scene.textures.exists(key)) return;
+            let h = mat.length, w = mat[0].length;
+            let canvas = scene.textures.createCanvas(key, w * sc, h * sc);
+            let ctx = canvas.getContext();
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    if (mat[y][x] !== 0) {
+                        let p = mat[y][x];
+                        let color = (key.startsWith('e') || isEnemy) ?
+                            (p === 1 ? '#ffffff' : (p === 2 ? '#aaaaaa' : '#ff0000')) :
+                            (p === 1 ? '#000000' : (p === 2 ? '#444444' : '#ffffff'));
+                        ctx.fillStyle = color; ctx.fillRect(x * sc, y * sc, sc, sc);
+                    }
+                }
+            }
+            canvas.refresh();
         }
-    }
-    return moved;
-}
 
-function checkCapture(e, scene) {
-    let dx = Math.abs(scene.queenPos.x - e.x), dy = Math.abs(scene.queenPos.y - e.y);
-    if (e.type === 'pawn') return dx === 1 && (scene.queenPos.y - e.y === 1);
-    if (e.type === 'tower') return (e.x === scene.queenPos.x || e.y === scene.queenPos.y) && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
-    if (e.type === 'bishop') return dx === dy && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
-    if (e.type === 'knight') return (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
-    if (e.type === 'queen') return (dx === dy || e.x === scene.queenPos.x || e.y === scene.queenPos.y) && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
-    return false;
-}
+        function updateUI(scene) {
+            scene.waveText.setText(`${t('wave')}: ${scene.waveLevel} | ${t('total_turns')}: ${scene.turnCount}`);
+            let remaining = Math.max(0, getTurnLimit(scene.waveLevel, globalState.difficulty) - scene.turnsInWave);
+            scene.timerText.setText(`${t('next_wave')}: ${remaining} ${t('turns')}`);
+            drawSidebar(scene);
+        }
 
-function gameOver(enemy, scene) {
-    scene.isGameOver = true;
-    globalState.totalGames++;
-    globalState.totalWaves += scene.waveLevel;
-    globalState.totalTurns += scene.turnCount;    
-    if (scene.waveLevel > globalState.highScore) globalState.highScore = scene.waveLevel;
-    Object.keys(scene.captureStats).forEach(key => {
-        globalState.totalCaptures[key] += scene.captureStats[key];
-    });
-    const totalCaptured = Object.values(globalState.totalCaptures).reduce((a, b) => a + b, 0);
+        function drawSidebar(scene) {
+            scene.sidebarGroup.clear(true, true);
+            const startX = (TILE * BOARD) + 15;
 
-    const ach = globalState.achievements;
-    const addAch = (id) => { if(!ach.includes(id)) ach.push(id); };
-    if (enemy.type === 'knight') addAch('death_knight');
-    if (enemy.type === 'pawn') addAch('pawn_death');
-    if (globalState.totalCaptures['eP'] >= 500) addAch('pawn_500');
-    if (globalState.totalCaptures['eT'] >= 70) addAch('tower_70');
-    if (globalState.totalCaptures['eB'] >= 60) addAch('bishop_60');
-    if (globalState.totalCaptures['eK'] >= 40) addAch('knight_40');
-    if (globalState.totalCaptures['eQ'] >= 50) addAch('queen_50');
-    if (totalCaptured >= 2000) addAch('genocide_2000');
-    if (globalState.difficulty === 'hardcore' && scene.waveLevel >= 50) addAch('hard_50');
-    if (scene.waveLevel >= 100) addAch('wave_100');
+            scene.add.text(startX, 70, t('last_captures'), { fontSize: '11px', fill: '#aaa', fontStyle: 'bold', fontFamily: 'monospace' }).setGroup(scene.sidebarGroup);
+            scene.captureHistory.forEach((key, i) => {
+                let icon = scene.add.sprite(startX + 25, 105 + (i * 40), key).setScale(0.55).setAlpha(1 - (i * 0.15));
+                scene.sidebarGroup.add(icon);
+            });
 
-    saveAll();
-    
-    enemy.sprite.setTint(0xffcc00).setDepth(100);
-    scene.tweens.add({ targets: enemy.sprite, scale: 1.2, duration: 400, yoyo: true, repeat: -1 });
+            scene.add.text(startX, 320, t('total'), { fontSize: '11px', fill: '#aaa', fontStyle: 'bold', fontFamily: 'monospace' }).setGroup(scene.sidebarGroup);
+            ['eP', 'eT', 'eK', 'eB', 'eQ'].forEach((key, i) => {
+                let yPos = 350 + (i * 35);
+                let s = scene.add.sprite(startX + 10, yPos, key).setScale(0.35);
+                let t = scene.add.text(startX + 35, yPos - 8, `x ${scene.captureStats[key]}`, { fontSize: '15px', fill: '#fff', fontFamily: 'monospace' });
+                scene.sidebarGroup.add(s); scene.sidebarGroup.add(t);
+            });
+        }
 
-    scene.time.delayedCall(800, () => {
-        scene.scene.pause();
-        scene.scene.launch('GameOverScene', { 
-            wave: scene.waveLevel, 
-            stats: scene.captureStats,
-            difficulty: globalState.difficulty 
-        });
-    });
-}
+        function recordCapture(key, scene) {
+            if (scene.captureStats[key] !== undefined) {
+                scene.captureStats[key]++;
+                scene.captureHistory.unshift(key);
+                if (scene.captureHistory.length > 5) scene.captureHistory.pop();
+            }
+        }
 
-function saveAll() {
-    localStorage.setItem('cs_highScore', globalState.highScore);
-    localStorage.setItem('cs_totalGames', globalState.totalGames);
-    localStorage.setItem('cs_totalWaves', globalState.totalWaves);
-    localStorage.setItem('cs_totalTurns', globalState.totalTurns);
-    localStorage.setItem('cs_captures', JSON.stringify(globalState.totalCaptures));
-    localStorage.setItem('cs_ach', JSON.stringify(globalState.achievements));
-    localStorage.setItem('cs_lang', globalState.language);
-    localStorage.setItem('cs_diff', globalState.difficulty);
-}
+        function spawnEnemy(scene) {
+            const diff = globalState.difficulty;
+            let specialInterval = (diff === 'casual') ? 5 : (diff === 'normal' ? 4 : 3);
+            let waveOffset = (diff === 'casual') ? 0 : (diff === 'normal' ? 5 : 12);
+            let effectiveWave = scene.waveLevel + waveOffset;
 
-function nextWave(scene) {
-    const ach = globalState.achievements;
-    const addAch = (id) => { if(!ach.includes(id)) ach.push(id); };
-    if (scene.turnsInWave < 3 && scene.turnsInWave > 0) addAch('speed_3');
-    if (scene.firstCaptureInWave === 'queen') addAch('efficiency_queen');
-    if (scene.turnsInWave === getTurnLimit(scene.waveLevel, globalState.difficulty)) addAch('time_master');
-    scene.waveLevel++; 
-    scene.turnsInWave = 0; 
-    scene.capturesThisWave = 0;
-    scene.firstCaptureInWave = null;
-    spawnEnemy(scene); 
-}
+            let isSpecial = (scene.waveLevel % specialInterval === 0);
+            let count = 1;
+            if (!isSpecial) {
+                count = (effectiveWave <= 15) ? 1 : (effectiveWave <= 30 ? 2 : 3);
+            } else {
+                count = (effectiveWave <= 40) ? 1 : (effectiveWave <= 100 ? 2 : 3);
+            }
 
-function occ(x, y, scene) { return scene.enemies.some(e => e.x === x && e.y === y); }
+            for (let i = 0; i < count; i++) {
+                let free = [];
+                for (let x = 0; x < BOARD; x++) if (!occ(x, 0, scene) && !(scene.queenPos.x === x && scene.queenPos.y === 0)) free.push(x);
 
-function pathClear(x1, y1, x2, y2, scene) {
-    let sx = Math.sign(x2-x1), sy = Math.sign(y2-y1);
-    let cx = x1+sx, cy = y1+sy;
-    while (cx!==x2 || cy!==y2) { 
-        if (scene.enemies.some(e=>e.x===cx && e.y===cy)) return false; 
-        cx+=sx; cy+=sy; 
-    }
-    return true;
-}
+                if (free.length > 0) {
+                    let rx = Phaser.Utils.Array.GetRandom(free);
+                    let type = 'pawn', tex = 'eP';
 
-function validMove(sX, sY, eX, eY) { return (sX===eX || sY===eY || Math.abs(eX-sX)===Math.abs(eY-sY)) && (sX!==eX || sY!==eY); }
-function getTurnLimit(wave, difficulty) {
-    let base, decayRate;
-    switch (difficulty) {
-        case 'easy': 
-            base = 12; 
-            decayRate = 5;
-            break;
-        case 'hardcore': 
-            base = 6; 
-            decayRate = 2;
-            break;
-        default:
-            base = 9; 
-            decayRate = 3;
-            break;
-    }
-    return Math.max(2, base - Math.floor(wave / decayRate));
-}
-Phaser.GameObjects.Text.prototype.setGroup = function(g) { g.add(this); return this; };
+                    if (isSpecial) {
+                        let pool = [{ t: 'tower', k: 'eT' }, { t: 'knight', k: 'eK' }, { t: 'bishop', k: 'eB' }];
+                        if (effectiveWave > 20) pool.push({ t: 'queen', k: 'eQ' });
 
-// ============================================================
-// main.js
-// ============================================================
-const config = {
-    type: Phaser.AUTO,
-    width: (TILE * BOARD) + SIDEBAR_W,
-    height: (TILE * BOARD) + UI,
-    backgroundColor: '#222',
-    pixelArt: true,
-    scene: [MenuScene, GameScene, GameOverScene, OptionsScene, StatsScene, AchievementsScene, CreditsScene]
-};
-const game = new Phaser.Game(config);
-</script>
+                        let p = Phaser.Utils.Array.GetRandom(pool);
+                        type = p.t; tex = p.k;
+                    }
+                    scene.enemies.push({ sprite: scene.add.sprite(getX(rx), getY(0), tex), x: rx, y: 0, type: type });
+                }
+            }
+        }
+
+        function moveEnemies(scene) {
+            let moved = false;
+            for (let e of scene.enemies) {
+                if (scene.isGameOver) break;
+                if (checkCapture(e, scene)) { gameOver(e, scene); return true; }
+
+                let oldX = e.x, oldY = e.y;
+                let nx = e.x, ny = e.y;
+
+                if (e.type === 'pawn') {
+                    if (!occ(e.x, e.y + 1, scene) && !(e.x === scene.queenPos.x && e.y + 1 === scene.queenPos.y)) ny++;
+                    if (ny >= BOARD - 1) { e.type = 'queen'; e.sprite.setTexture('eQ'); }
+                } else if (e.type === 'tower') {
+                    let dirs = [
+                        { x: Math.sign(scene.queenPos.x - e.x), y: 0 },
+                        { x: 0, y: Math.sign(scene.queenPos.y - e.y) }
+                    ];
+                    let dx = Math.abs(scene.queenPos.x - e.x);
+                    let dy = Math.abs(scene.queenPos.y - e.y);
+                    if (dy > dx) dirs.reverse();
+                    for (let d of dirs) {
+                        if (d.x === 0 && d.y === 0) continue;
+                        let tx = e.x + d.x;
+                        let ty = e.y + d.y;
+                        let bestX = e.x;
+                        let bestY = e.y;
+                        while (tx >= 0 && tx < 8 && ty >= 0 && ty < 8 && !occ(tx, ty, scene) && !(tx === scene.queenPos.x && ty === scene.queenPos.y)) {
+                            bestX = tx;
+                            bestY = ty;
+                            if (bestX === scene.queenPos.x || bestY === scene.queenPos.y) break;
+                            tx += d.x;
+                            ty += d.y;
+                        }
+                        if (bestX !== e.x || bestY !== e.y) {
+                            nx = bestX;
+                            ny = bestY;
+                            break;
+                        }
+                    }
+                } else if (e.type === 'knight') {
+                    let m = [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]], bd = Infinity;
+                    m.forEach(v => {
+                        let tx = e.x + v[0], ty = e.y + v[1];
+                        if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8 && !occ(tx, ty, scene) && !(tx === scene.queenPos.x && ty === scene.queenPos.y)) {
+                            let d = Math.hypot(tx - scene.queenPos.x, ty - scene.queenPos.y);
+                            if (d < bd) { bd = d; nx = tx; ny = ty; }
+                        }
+                    });
+                } else if (e.type === 'bishop') {
+                    let bishopColor = (e.x + e.y) % 2;
+                    let queenColor = (scene.queenPos.x + scene.queenPos.y) % 2;
+                    let sameColor = (bishopColor === queenColor);
+                    let dirs = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+                    let possibleMoves = [];
+                    for (let d of dirs) {
+                        for (let s = 1; s < 8; s++) {
+                            let tx = e.x + d[0] * s;
+                            let ty = e.y + d[1] * s;
+                            if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8 || occ(tx, ty, scene)) break;
+                            if (tx === scene.queenPos.x && ty === scene.queenPos.y) break;
+                            possibleMoves.push({ x: tx, y: ty });
+                        }
+                    }
+                    if (possibleMoves.length > 0) {
+                        let bestMove = { x: e.x, y: e.y };
+                        if (sameColor) {
+                            let aligned = possibleMoves.filter(m => Math.abs(m.x - scene.queenPos.x) === Math.abs(m.y - scene.queenPos.y));
+                            if (aligned.length > 0) {
+                                aligned.sort((a, b) => Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y) - Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y));
+                                bestMove = aligned[0];
+                            } else {
+                                possibleMoves.sort((a, b) => Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y) - Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y));
+                                bestMove = possibleMoves[0];
+                            }
+                        } else {
+                            let edgeMoves = possibleMoves.filter(m => m.x === 0 || m.x === 7 || m.y === 0 || m.y === 7);
+                            if (edgeMoves.length > 0) {
+                                edgeMoves.sort((a, b) => Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y) - Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y));
+                                bestMove = edgeMoves[0];
+                            } else {
+                                possibleMoves.sort((a, b) => Math.hypot(b.x - scene.queenPos.x, b.y - scene.queenPos.y) - Math.hypot(a.x - scene.queenPos.x, a.y - scene.queenPos.y));
+                                bestMove = possibleMoves[0];
+                            }
+                        }
+                        nx = bestMove.x; ny = bestMove.y;
+                    }
+                } else if (e.type === 'queen') {
+                    let dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], bd = Infinity;
+                    dirs.forEach(d => {
+                        for (let s = 1; s < 8; s++) {
+                            let tx = e.x + d[0] * s, ty = e.y + d[1] * s;
+                            if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8 || occ(tx, ty, scene) || (tx === scene.queenPos.x && ty === scene.queenPos.y)) break;
+                            let dist = Math.hypot(tx - scene.queenPos.x, ty - scene.queenPos.y);
+                            if (dist < bd) { bd = dist; nx = tx; ny = ty; }
+                        }
+                    });
+                }
+                if (nx !== oldX || ny !== oldY) {
+                    e.x = nx; e.y = ny;
+                    e.sprite.x = getX(nx); e.sprite.y = getY(ny);
+                    moved = true;
+                }
+            }
+            return moved;
+        }
+
+        function checkCapture(e, scene) {
+            let dx = Math.abs(scene.queenPos.x - e.x), dy = Math.abs(scene.queenPos.y - e.y);
+            if (e.type === 'pawn') return dx === 1 && (scene.queenPos.y - e.y === 1);
+            if (e.type === 'tower') return (e.x === scene.queenPos.x || e.y === scene.queenPos.y) && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
+            if (e.type === 'bishop') return dx === dy && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
+            if (e.type === 'knight') return (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
+            if (e.type === 'queen') return (dx === dy || e.x === scene.queenPos.x || e.y === scene.queenPos.y) && pathClear(e.x, e.y, scene.queenPos.x, scene.queenPos.y, scene);
+            return false;
+        }
+
+        function gameOver(enemy, scene) {
+            scene.isGameOver = true;
+            globalState.totalGames++;
+            globalState.totalWaves += scene.waveLevel;
+            globalState.totalTurns += scene.turnCount;
+            if (scene.waveLevel > globalState.highScore) globalState.highScore = scene.waveLevel;
+            Object.keys(scene.captureStats).forEach(key => {
+                globalState.totalCaptures[key] += scene.captureStats[key];
+            });
+            const totalCaptured = Object.values(globalState.totalCaptures).reduce((a, b) => a + b, 0);
+
+            const ach = globalState.achievements;
+            const addAch = (id) => { if (!ach.includes(id)) ach.push(id); };
+            if (enemy.type === 'knight') addAch('death_knight');
+            if (enemy.type === 'pawn') addAch('pawn_death');
+            if (globalState.totalCaptures['eP'] >= 500) addAch('pawn_500');
+            if (globalState.totalCaptures['eT'] >= 70) addAch('tower_70');
+            if (globalState.totalCaptures['eB'] >= 60) addAch('bishop_60');
+            if (globalState.totalCaptures['eK'] >= 40) addAch('knight_40');
+            if (globalState.totalCaptures['eQ'] >= 50) addAch('queen_50');
+            if (totalCaptured >= 2000) addAch('genocide_2000');
+            if (globalState.difficulty === 'hardcore' && scene.waveLevel >= 50) addAch('hard_50');
+            if (scene.waveLevel >= 100) addAch('wave_100');
+
+            saveAll();
+
+            enemy.sprite.setTint(0xffcc00).setDepth(100);
+            scene.tweens.add({ targets: enemy.sprite, scale: 1.2, duration: 400, yoyo: true, repeat: -1 });
+
+            scene.time.delayedCall(800, () => {
+                scene.scene.pause();
+                scene.scene.launch('GameOverScene', {
+                    wave: scene.waveLevel,
+                    stats: scene.captureStats,
+                    difficulty: globalState.difficulty
+                });
+            });
+        }
+
+        function saveAll() {
+            localStorage.setItem('cs_highScore', globalState.highScore);
+            localStorage.setItem('cs_totalGames', globalState.totalGames);
+            localStorage.setItem('cs_totalWaves', globalState.totalWaves);
+            localStorage.setItem('cs_totalTurns', globalState.totalTurns);
+            localStorage.setItem('cs_captures', JSON.stringify(globalState.totalCaptures));
+            localStorage.setItem('cs_ach', JSON.stringify(globalState.achievements));
+            localStorage.setItem('cs_lang', globalState.language);
+            localStorage.setItem('cs_diff', globalState.difficulty);
+        }
+
+        function nextWave(scene) {
+            const ach = globalState.achievements;
+            const addAch = (id) => { if (!ach.includes(id)) ach.push(id); };
+            if (scene.turnsInWave < 3 && scene.turnsInWave > 0) addAch('speed_3');
+            if (scene.firstCaptureInWave === 'queen') addAch('efficiency_queen');
+            if (scene.turnsInWave === getTurnLimit(scene.waveLevel, globalState.difficulty)) addAch('time_master');
+            scene.waveLevel++;
+            scene.turnsInWave = 0;
+            scene.capturesThisWave = 0;
+            scene.firstCaptureInWave = null;
+            spawnEnemy(scene);
+        }
+
+        function occ(x, y, scene) { return scene.enemies.some(e => e.x === x && e.y === y); }
+
+        function pathClear(x1, y1, x2, y2, scene) {
+            let sx = Math.sign(x2 - x1), sy = Math.sign(y2 - y1);
+            let cx = x1 + sx, cy = y1 + sy;
+            while (cx !== x2 || cy !== y2) {
+                if (scene.enemies.some(e => e.x === cx && e.y === cy)) return false;
+                cx += sx; cy += sy;
+            }
+            return true;
+        }
+
+        function validMove(sX, sY, eX, eY) { return (sX === eX || sY === eY || Math.abs(eX - sX) === Math.abs(eY - sY)) && (sX !== eX || sY !== eY); }
+        function getTurnLimit(wave, difficulty) {
+            let base, decayRate;
+            switch (difficulty) {
+                case 'easy':
+                    base = 12;
+                    decayRate = 5;
+                    break;
+                case 'hardcore':
+                    base = 6;
+                    decayRate = 2;
+                    break;
+                default:
+                    base = 9;
+                    decayRate = 3;
+                    break;
+            }
+            return Math.max(2, base - Math.floor(wave / decayRate));
+        }
+        Phaser.GameObjects.Text.prototype.setGroup = function (g) { g.add(this); return this; };
+
+        // ============================================================
+        // main.js
+        // ============================================================
+        // Calculamos o tamanho real do jogo dinamicamente usando suas constantes
+        const gameWidth = (TILE * BOARD) + SIDEBAR_W; // Base do canvas (590)
+        const gameHeight = (TILE * BOARD) + UI;       // Altura do canvas (540)
+        const config = {
+            type: Phaser.CANVAS,
+            width: gameWidth,
+            height: gameHeight,
+            backgroundColor: '#1a1a1a',
+            // pixelArt: true,
+            scale: {
+                mode: Phaser.Scale.FIT,          // Faz o jogo caber na tela mantendo a proporção
+                autoCenter: Phaser.Scale.CENTER_BOTH, // Centraliza o jogo vertical e horizontalmente
+                min: {
+                    width: gameWidth * 0.5,                  // Limite mínimo (metade do tamanho) para telas muito pequenas
+                    height: gameHeight * 0.5
+                },
+                max: {
+                    width: gameWidth * 2,                 // Limite máximo (dobro do tamanho) para telas gigantes
+                    height: gameHeight * 2
+                }
+            },
+            scene: [MenuScene, GameScene, GameOverScene, OptionsScene, StatsScene, AchievementsScene, CreditsScene]
+        };
+        const game = new Phaser.Game(config);
+    </script>
 </body>
+
 </html>
